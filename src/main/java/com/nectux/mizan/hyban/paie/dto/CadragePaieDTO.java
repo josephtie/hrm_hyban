@@ -179,6 +179,18 @@ public class CadragePaieDTO {
         private BigDecimal ecartNetPourcent;
         private String typeEcart; // "ENTREE", "SORTIE", "VARIABLE", "CONTRACTUEL"
 
+        // Nouveaux champs pour l'analyse détaillée
+        private Integer tempsTravailCourant;
+        private Integer tempsTravailPrecedent;
+        private BigDecimal avanceCourant;
+        private BigDecimal avancePrecedent;
+        private BigDecimal pretCourant;
+        private BigDecimal pretPrecedent;
+        private BigDecimal regularisationCourant;
+        private BigDecimal regularisationPrecedent;
+        private BigDecimal primesPersonnelCourant;
+        private BigDecimal primesPersonnelPrecedent;
+
         // Getters et Setters
         public Long getId() { return id; }
         public void setId(Long id) { this.id = id; }
@@ -215,5 +227,35 @@ public class CadragePaieDTO {
 
         public String getTypeEcart() { return typeEcart; }
         public void setTypeEcart(String typeEcart) { this.typeEcart = typeEcart; }
+
+        public Integer getTempsTravailCourant() { return tempsTravailCourant; }
+        public void setTempsTravailCourant(Integer tempsTravailCourant) { this.tempsTravailCourant = tempsTravailCourant; }
+
+        public Integer getTempsTravailPrecedent() { return tempsTravailPrecedent; }
+        public void setTempsTravailPrecedent(Integer tempsTravailPrecedent) { this.tempsTravailPrecedent = tempsTravailPrecedent; }
+
+        public BigDecimal getAvanceCourant() { return avanceCourant; }
+        public void setAvanceCourant(BigDecimal avanceCourant) { this.avanceCourant = avanceCourant; }
+
+        public BigDecimal getAvancePrecedent() { return avancePrecedent; }
+        public void setAvancePrecedent(BigDecimal avancePrecedent) { this.avancePrecedent = avancePrecedent; }
+
+        public BigDecimal getPretCourant() { return pretCourant; }
+        public void setPretCourant(BigDecimal pretCourant) { this.pretCourant = pretCourant; }
+
+        public BigDecimal getPretPrecedent() { return pretPrecedent; }
+        public void setPretPrecedent(BigDecimal pretPrecedent) { this.pretPrecedent = pretPrecedent; }
+
+        public BigDecimal getRegularisationCourant() { return regularisationCourant; }
+        public void setRegularisationCourant(BigDecimal regularisationCourant) { this.regularisationCourant = regularisationCourant; }
+
+        public BigDecimal getRegularisationPrecedent() { return regularisationPrecedent; }
+        public void setRegularisationPrecedent(BigDecimal regularisationPrecedent) { this.regularisationPrecedent = regularisationPrecedent; }
+
+        public BigDecimal getPrimesPersonnelCourant() { return primesPersonnelCourant; }
+        public void setPrimesPersonnelCourant(BigDecimal primesPersonnelCourant) { this.primesPersonnelCourant = primesPersonnelCourant; }
+
+        public BigDecimal getPrimesPersonnelPrecedent() { return primesPersonnelPrecedent; }
+        public void setPrimesPersonnelPrecedent(BigDecimal primesPersonnelPrecedent) { this.primesPersonnelPrecedent = primesPersonnelPrecedent; }
     }
 }

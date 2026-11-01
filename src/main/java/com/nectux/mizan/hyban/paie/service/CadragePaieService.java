@@ -1,5 +1,6 @@
 package com.nectux.mizan.hyban.paie.service;
 
+import com.nectux.mizan.hyban.paie.dto.AnomaliePaieDTO;
 import com.nectux.mizan.hyban.paie.dto.CadragePaieDTO;
 import com.nectux.mizan.hyban.paie.entity.BulletinPaie;
 import com.nectux.mizan.hyban.parametrages.entity.Mois;
@@ -236,6 +237,29 @@ public class CadragePaieService {
                 ecart.setEcartNet(netCourant.subtract(netPrecedent));
                 ecart.setEcartNetPourcent(calculerPourcentage(netCourant, netPrecedent));
 
+                // Nouveaux champs détaillés
+                ecart.setTempsTravailCourant(bulletinCourant.getTempsOfpresence());
+                ecart.setTempsTravailPrecedent(bulletinPrecedent.getTempsOfpresence());
+                ecart.setAvanceCourant(bulletinCourant.getAvanceetacompte() != null ? bulletinCourant.getAvanceetacompte() : BigDecimal.ZERO);
+                ecart.setAvancePrecedent(bulletinPrecedent.getAvanceetacompte() != null ? bulletinPrecedent.getAvanceetacompte() : BigDecimal.ZERO);
+                ecart.setPretCourant(bulletinCourant.getPretaloes() != null ? bulletinCourant.getPretaloes() : BigDecimal.ZERO);
+                ecart.setPretPrecedent(bulletinPrecedent.getPretaloes() != null ? bulletinPrecedent.getPretaloes() : BigDecimal.ZERO);
+                ecart.setRegularisationCourant(bulletinCourant.getRegularisation() != null ? bulletinCourant.getRegularisation() : BigDecimal.ZERO);
+                ecart.setRegularisationPrecedent(bulletinPrecedent.getRegularisation() != null ? bulletinPrecedent.getRegularisation() : BigDecimal.ZERO);
+
+                // Calculer les primes personnelles (brut imposable - salaire de base - sursalaire - logement)
+                BigDecimal primesPersonnelCourant = (bulletinCourant.getBrutImposable() != null ? bulletinCourant.getBrutImposable() : BigDecimal.ZERO)
+                        .subtract(bulletinCourant.getSalairbase() != null ? bulletinCourant.getSalairbase() : BigDecimal.ZERO)
+                        .subtract(bulletinCourant.getSursalaire() != null ? bulletinCourant.getSursalaire() : BigDecimal.ZERO)
+                        .subtract(bulletinCourant.getIndemnitelogement() != null ? bulletinCourant.getIndemnitelogement() : BigDecimal.ZERO);
+                ecart.setPrimesPersonnelCourant(primesPersonnelCourant.max(BigDecimal.ZERO));
+
+                BigDecimal primesPersonnelPrecedent = (bulletinPrecedent.getBrutImposable() != null ? bulletinPrecedent.getBrutImposable() : BigDecimal.ZERO)
+                        .subtract(bulletinPrecedent.getSalairbase() != null ? bulletinPrecedent.getSalairbase() : BigDecimal.ZERO)
+                        .subtract(bulletinPrecedent.getSursalaire() != null ? bulletinPrecedent.getSursalaire() : BigDecimal.ZERO)
+                        .subtract(bulletinPrecedent.getIndemnitelogement() != null ? bulletinPrecedent.getIndemnitelogement() : BigDecimal.ZERO);
+                ecart.setPrimesPersonnelPrecedent(primesPersonnelPrecedent.max(BigDecimal.ZERO));
+
                 // Catégoriser l'écart
                 ecart.setTypeEcart(categoriserEcart(bulletinCourant, bulletinPrecedent));
             } else {
@@ -247,6 +271,23 @@ public class CadragePaieService {
                 ecart.setEcartNet(netCourant);
                 ecart.setEcartNetPourcent(BigDecimal.valueOf(100));
                 ecart.setTypeEcart("ENTREE");
+
+                // Nouveaux champs détaillés (entrées)
+                ecart.setTempsTravailCourant(bulletinCourant.getTempsOfpresence());
+                ecart.setTempsTravailPrecedent(0);
+                ecart.setAvanceCourant(bulletinCourant.getAvanceetacompte() != null ? bulletinCourant.getAvanceetacompte() : BigDecimal.ZERO);
+                ecart.setAvancePrecedent(BigDecimal.ZERO);
+                ecart.setPretCourant(bulletinCourant.getPretaloes() != null ? bulletinCourant.getPretaloes() : BigDecimal.ZERO);
+                ecart.setPretPrecedent(BigDecimal.ZERO);
+                ecart.setRegularisationCourant(bulletinCourant.getRegularisation() != null ? bulletinCourant.getRegularisation() : BigDecimal.ZERO);
+                ecart.setRegularisationPrecedent(BigDecimal.ZERO);
+
+                BigDecimal primesPersonnelCourant = (bulletinCourant.getBrutImposable() != null ? bulletinCourant.getBrutImposable() : BigDecimal.ZERO)
+                        .subtract(bulletinCourant.getSalairbase() != null ? bulletinCourant.getSalairbase() : BigDecimal.ZERO)
+                        .subtract(bulletinCourant.getSursalaire() != null ? bulletinCourant.getSursalaire() : BigDecimal.ZERO)
+                        .subtract(bulletinCourant.getIndemnitelogement() != null ? bulletinCourant.getIndemnitelogement() : BigDecimal.ZERO);
+                ecart.setPrimesPersonnelCourant(primesPersonnelCourant.max(BigDecimal.ZERO));
+                ecart.setPrimesPersonnelPrecedent(BigDecimal.ZERO);
             }
 
             ecarts.add(ecart);
@@ -276,6 +317,23 @@ public class CadragePaieService {
                 ecart.setEcartNetPourcent(BigDecimal.valueOf(-100));
 
                 ecart.setTypeEcart("SORTIE");
+
+                // Nouveaux champs détaillés (sorties)
+                ecart.setTempsTravailCourant(0);
+                ecart.setTempsTravailPrecedent(bulletinPrecedent.getTempsOfpresence());
+                ecart.setAvanceCourant(BigDecimal.ZERO);
+                ecart.setAvancePrecedent(bulletinPrecedent.getAvanceetacompte() != null ? bulletinPrecedent.getAvanceetacompte() : BigDecimal.ZERO);
+                ecart.setPretCourant(BigDecimal.ZERO);
+                ecart.setPretPrecedent(bulletinPrecedent.getPretaloes() != null ? bulletinPrecedent.getPretaloes() : BigDecimal.ZERO);
+                ecart.setRegularisationCourant(BigDecimal.ZERO);
+                ecart.setRegularisationPrecedent(bulletinPrecedent.getRegularisation() != null ? bulletinPrecedent.getRegularisation() : BigDecimal.ZERO);
+
+                BigDecimal primesPersonnelPrecedent = (bulletinPrecedent.getBrutImposable() != null ? bulletinPrecedent.getBrutImposable() : BigDecimal.ZERO)
+                        .subtract(bulletinPrecedent.getSalairbase() != null ? bulletinPrecedent.getSalairbase() : BigDecimal.ZERO)
+                        .subtract(bulletinPrecedent.getSursalaire() != null ? bulletinPrecedent.getSursalaire() : BigDecimal.ZERO)
+                        .subtract(bulletinPrecedent.getIndemnitelogement() != null ? bulletinPrecedent.getIndemnitelogement() : BigDecimal.ZERO);
+                ecart.setPrimesPersonnelCourant(BigDecimal.ZERO);
+                ecart.setPrimesPersonnelPrecedent(primesPersonnelPrecedent.max(BigDecimal.ZERO));
                 ecarts.add(ecart);
             }
         }
@@ -304,5 +362,121 @@ public class CadragePaieService {
         return valeur.subtract(reference)
                 .divide(reference, 2, RoundingMode.HALF_UP)
                 .multiply(BigDecimal.valueOf(100));
+    }
+
+    public AnomaliePaieDTO analyserAnomalies(Long periodeId) {
+        List<BulletinPaie> bulletins = bulletinPaieRepository.findByPeriodePaieId(periodeId);
+        AnomaliePaieDTO dto = new AnomaliePaieDTO();
+
+        dto.setEffectifTotal(bulletins.size());
+
+        int effectifConforme = 0;
+        int effectifNetNegatif = 0;
+        int effectifEcartPositif = 0;
+
+        int casJoursPresence = 0;
+        int casAvances = 0;
+        int casPrets = 0;
+
+        int casMontant = 0;
+        BigDecimal montantTotal = BigDecimal.ZERO;
+        int casRegularisation = 0;
+
+        List<AnomaliePaieDTO.AgentAnomalieDTO> agentsAnomalies = new ArrayList<>();
+
+        for (BulletinPaie bulletin : bulletins) {
+            BigDecimal netAPayer = bulletin.getNetapayer() != null ? bulletin.getNetapayer() : BigDecimal.ZERO;
+            BigDecimal avance = bulletin.getAvanceetacompte() != null ? bulletin.getAvanceetacompte() : BigDecimal.ZERO;
+            BigDecimal pret = bulletin.getPretaloes() != null ? bulletin.getPretaloes() : BigDecimal.ZERO;
+            Integer joursPresence = bulletin.getTempsOfpresence() != null ? bulletin.getTempsOfpresence() : 30;
+
+            // Net négatif
+            if (netAPayer.compareTo(BigDecimal.ZERO) < 0) {
+                effectifNetNegatif++;
+                AnomaliePaieDTO.AgentAnomalieDTO anomalie = new AnomaliePaieDTO.AgentAnomalieDTO();
+                anomalie.setMatricule(bulletin.getContratPersonnel().getPersonnel().getMatricule());
+                anomalie.setNomPrenom(bulletin.getContratPersonnel().getPersonnel().getNom() + " " +
+                        bulletin.getContratPersonnel().getPersonnel().getPrenom());
+                anomalie.setTypeAnomalie("NET_NEGATIF");
+                anomalie.setNetAPayer(netAPayer);
+                anomalie.setJoursPresence(joursPresence);
+
+                if (joursPresence < 30) {
+                    casJoursPresence++;
+                    anomalie.setCause("JOURS_PRESENCE");
+                } else if (avance.compareTo(BigDecimal.ZERO) > 0) {
+                    casAvances++;
+                    anomalie.setCause("AVANCE");
+                    anomalie.setMontant(avance);
+                } else if (pret.compareTo(BigDecimal.ZERO) > 0) {
+                    casPrets++;
+                    anomalie.setCause("PRET");
+                    anomalie.setMontant(pret);
+                } else {
+                    anomalie.setCause("AUTRE");
+                }
+
+                agentsAnomalies.add(anomalie);
+            }
+            // Écart positif (net > contrat net ou régularisation)
+            else if (bulletin.getRegularisation() != null && bulletin.getRegularisation().compareTo(BigDecimal.ZERO) > 0) {
+                effectifEcartPositif++;
+                casRegularisation++;
+                montantTotal = montantTotal.add(bulletin.getRegularisation());
+
+                AnomaliePaieDTO.AgentAnomalieDTO anomalie = new AnomaliePaieDTO.AgentAnomalieDTO();
+                anomalie.setMatricule(bulletin.getContratPersonnel().getPersonnel().getMatricule());
+                anomalie.setNomPrenom(bulletin.getContratPersonnel().getPersonnel().getNom() + " " +
+                        bulletin.getContratPersonnel().getPersonnel().getPrenom());
+                anomalie.setTypeAnomalie("ECART_POSITIF");
+                anomalie.setCause("REGULARISATION");
+                anomalie.setMontant(bulletin.getRegularisation());
+                anomalie.setNetAPayer(netAPayer);
+                agentsAnomalies.add(anomalie);
+            }
+            // Autre écart positif (net supérieur au contrat net + primes)
+            else {
+                BigDecimal contratNet = bulletin.getContratPersonnel().getNetAPayer() != null ?
+                        bulletin.getContratPersonnel().getNetAPayer() : BigDecimal.ZERO;
+                if (netAPayer.compareTo(contratNet) > 0) {
+                    effectifEcartPositif++;
+                    casMontant++;
+                    BigDecimal ecart = netAPayer.subtract(contratNet);
+                    montantTotal = montantTotal.add(ecart);
+
+                    AnomaliePaieDTO.AgentAnomalieDTO anomalie = new AnomaliePaieDTO.AgentAnomalieDTO();
+                    anomalie.setMatricule(bulletin.getContratPersonnel().getPersonnel().getMatricule());
+                    anomalie.setNomPrenom(bulletin.getContratPersonnel().getPersonnel().getNom() + " " +
+                            bulletin.getContratPersonnel().getPersonnel().getPrenom());
+                    anomalie.setTypeAnomalie("ECART_POSITIF");
+                    anomalie.setCause("MONTANT");
+                    anomalie.setMontant(ecart);
+                    anomalie.setNetAPayer(netAPayer);
+                    agentsAnomalies.add(anomalie);
+                } else {
+                    effectifConforme++;
+                }
+            }
+        }
+
+        dto.setEffectifConforme(effectifConforme);
+        dto.setEffectifNetNegatif(effectifNetNegatif);
+        dto.setEffectifEcartPositif(effectifEcartPositif);
+
+        AnomaliePaieDTO.DetailNetNegatifDTO detailNetNegatif = new AnomaliePaieDTO.DetailNetNegatifDTO();
+        detailNetNegatif.setCasJoursPresence(casJoursPresence);
+        detailNetNegatif.setCasAvances(casAvances);
+        detailNetNegatif.setCasPrets(casPrets);
+        dto.setDetailNetNegatif(detailNetNegatif);
+
+        AnomaliePaieDTO.DetailEcartPositifDTO detailEcartPositif = new AnomaliePaieDTO.DetailEcartPositifDTO();
+        detailEcartPositif.setCasMontant(casMontant);
+        detailEcartPositif.setMontantTotal(montantTotal);
+        detailEcartPositif.setCasRegularisation(casRegularisation);
+        dto.setDetailEcartPositif(detailEcartPositif);
+
+        dto.setAgentsAnomalies(agentsAnomalies);
+
+        return dto;
     }
 }

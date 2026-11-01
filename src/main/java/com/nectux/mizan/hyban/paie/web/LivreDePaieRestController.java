@@ -1,5 +1,6 @@
 package com.nectux.mizan.hyban.paie.web;
 
+import com.nectux.mizan.hyban.paie.dto.AnomaliePaieDTO;
 import com.nectux.mizan.hyban.paie.dto.BulletinPaieDTO;
 import com.nectux.mizan.hyban.paie.dto.CadragePaieDTO;
 import com.nectux.mizan.hyban.paie.dto.SimulationPaieRequest;
@@ -239,6 +240,24 @@ public class LivreDePaieRestController {
             return ResponseEntity.badRequest().build();
         } catch (Exception e) {
             logger.error("Erreur lors du cadrage de paie", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    /**
+     * Analyse des anomalies de paie : identifie les nets négatifs et écarts positifs.
+     * Permet de détecter les anomalies de paiement (jours présence, avances, prêts, régularisations).
+     *
+     * REST Endpoint : GET /api/paie/bulletin/anomalies/{periodeId}
+     */
+    @GetMapping(value = "/anomalies/{periodeId}")
+    public ResponseEntity<AnomaliePaieDTO> anomalies(@PathVariable Long periodeId) {
+        try {
+            logger.info(">>> Analyse des anomalies pour période id={}", periodeId);
+            AnomaliePaieDTO dto = cadragePaieService.analyserAnomalies(periodeId);
+            return ResponseEntity.ok(dto);
+        } catch (Exception e) {
+            logger.error("Erreur lors de l'analyse des anomalies", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
