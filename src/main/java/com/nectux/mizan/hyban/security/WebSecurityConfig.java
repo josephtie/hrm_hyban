@@ -113,6 +113,7 @@ public class WebSecurityConfig {
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/static/**").permitAll()
                         .requestMatchers("/uploads/**").permitAll()
+                        .requestMatchers("/static/**", "/logo/**").permitAll()
 
                         // --- Reporting : accessible a ADMIN, RH, DAF ---
                         .requestMatchers("/api/reporting/**").hasAnyRole(ADMIN, RH, DAF)
