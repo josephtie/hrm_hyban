@@ -331,7 +331,7 @@ public class SocieteRestController {
             List<Societe> malist = societeService.findtsmois();
             if (!malist.isEmpty()) {
                 Societe mysociete = malist.get(0);
-                mysociete.setUrlLogo("/uploads/documents/logo/" + filename);
+                mysociete.setUrlLogo("/uploads/logo/" + filename);
                 societeService.save(mysociete);
             }
             
