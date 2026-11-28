@@ -36,7 +36,7 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:25.0.1
-    command: start-dev
+    command: start-dev --import-realm
     environment:
       KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin_test}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Définir KEYCLOAK_ADMIN_PASSWORD dans Dokploy}
@@ -51,6 +51,8 @@ services:
       KC_PROXY_HEADERS: xforwarded
     ports:
       - "${KEYCLOAK_PUBLIC_PORT:-8093}:8080"
+    volumes:
+      - ./keycloak/realm-export_hrm.json:/opt/keycloak/data/import/realm-export_hrm.json:ro
     depends_on:
       - postgres-keycloak
     networks:
