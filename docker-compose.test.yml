@@ -1,0 +1,131 @@
+# Instance de TEST de Hyban (branche newEntreprise)
+# - aucun container_name : Docker/Dokploy génère des noms uniques par projet
+# - ports publics différents de la prod (par défaut 7163 / 7210 / 8093 / 4011)
+# - bases PostgreSQL NON exposées à l'extérieur
+# - volumes et réseau propres à ce déploiement (aucun partage avec la prod)
+# - mots de passe obligatoires : à définir dans l'onglet Environment de Dokploy
+
+services:
+  postgres-hrm:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_HRM_DB:-hyban_db_v1}
+      POSTGRES_USER: ${POSTGRES_HRM_USER:-hyban_test}
+      POSTGRES_PASSWORD: ${POSTGRES_HRM_PASSWORD:?Définir POSTGRES_HRM_PASSWORD dans Dokploy}
+    expose:
+      - "5432"
+    volumes:
+      - postgres_test_data:/var/lib/postgresql/data
+    networks:
+      - hrm_test_network
+    restart: unless-stopped
+
+  postgres-keycloak:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_KEYCLOAK_DB:-keycloak_db}
+      POSTGRES_USER: ${POSTGRES_KEYCLOAK_USER:-keycloak_test}
+      POSTGRES_PASSWORD: ${POSTGRES_KEYCLOAK_PASSWORD:?Définir POSTGRES_KEYCLOAK_PASSWORD dans Dokploy}
+    expose:
+      - "5432"
+    volumes:
+      - postgres_test_keycloak_data:/var/lib/postgresql/data
+    networks:
+      - hrm_test_network
+    restart: unless-stopped
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:25.0.1
+    command: start-dev
+    environment:
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin_test}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Définir KEYCLOAK_ADMIN_PASSWORD dans Dokploy}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres-keycloak:5432/${POSTGRES_KEYCLOAK_DB:-keycloak_db}
+      KC_DB_USERNAME: ${POSTGRES_KEYCLOAK_USER:-keycloak_test}
+      KC_DB_PASSWORD: ${POSTGRES_KEYCLOAK_PASSWORD:?Définir POSTGRES_KEYCLOAK_PASSWORD dans Dokploy}
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY: edge
+      KC_HOSTNAME_STRICT: "false"
+      KC_HOSTNAME_STRICT_HTTPS: "false"
+      KC_PROXY_HEADERS: xforwarded
+    ports:
+      - "${KEYCLOAK_PUBLIC_PORT:-8093}:8080"
+    depends_on:
+      - postgres-keycloak
+    networks:
+      - hrm_test_network
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-hrm:5432/${POSTGRES_HRM_DB:-hyban_db_v1}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_HRM_USER:-hyban_test}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_HRM_PASSWORD:?Définir POSTGRES_HRM_PASSWORD dans Dokploy}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${BACKEND_KEYCLOAK_ISSUER_URI:-http://83.171.249.150:8093/realms/hyban}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?Définir KEYCLOAK_CLIENT_SECRET dans Dokploy}
+      SERVER_PORT: 7200
+      JAVA_OPTS: ${JAVA_OPTS:--Xms256m -Xmx768m}
+    ports:
+      - "${BACKEND_PUBLIC_PORT:-7210}:7200"
+    depends_on:
+      - postgres-hrm
+      - keycloak
+    networks:
+      - hrm_test_network
+    volumes:
+      - uploads_test_data:/app/uploads
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./vue3rhpaie-app
+      dockerfile: Dockerfile.portainer
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://83.171.249.150:7210}
+        VITE_KEYCLOAK_URL: ${VITE_KEYCLOAK_URL:-http://83.171.249.150:8093}
+        VITE_KEYCLOAK_REALM: ${VITE_KEYCLOAK_REALM:-hyban}
+        VITE_KEYCLOAK_CLIENT_ID: ${VITE_KEYCLOAK_CLIENT_ID:-hrm_frontend}
+        VITE_API_TIMEOUT: ${VITE_API_TIMEOUT:-30000}
+    ports:
+      - "${FRONTEND_PUBLIC_PORT:-7163}:80"
+    depends_on:
+      - backend
+    networks:
+      - hrm_test_network
+    restart: unless-stopped
+
+  carbone:
+    image: carbone/carbone-ee:latest-fonts
+    environment:
+      CARBONE_EE_LICENSE: ${CARBONE_EE_LICENSE:-}
+      CARBONE_EE_STUDIO: ${CARBONE_EE_STUDIO:-true}
+      CARBONE_LOG_LEVEL: ${CARBONE_LOG_LEVEL:-info}
+      CARBONE_TEMPLATES_DIR: /app/templates
+      CARBONE_RENDER_TIMEOUT: ${CARBONE_RENDER_TIMEOUT:-60000}
+    ports:
+      - "${CARBONE_PUBLIC_PORT:-4011}:4000"
+    volumes:
+      - carbone_test_templates:/app/templates
+      - carbone_test_reports:/app/reports
+    networks:
+      hrm_test_network:
+        # Garde l'ancien nom DNS interne au cas où la config du backend l'utilise
+        aliases:
+          - carbone-server-hrmV1
+    restart: unless-stopped
+
+volumes:
+  postgres_test_data:
+  postgres_test_keycloak_data:
+  uploads_test_data:
+  carbone_test_templates:
+  carbone_test_reports:
+
+networks:
+  hrm_test_network:
+    driver: bridge
