@@ -166,7 +166,7 @@ public class WebSecurityConfig {
         return http.build();
     }
 
-    @Value("${spring.web.cors.allowed-origins:http://localhost:7153,http://127.0.0.1:7153,http://192.168.1.2:7153}")
+    @Value("${spring.web.cors.allowed-origins:http://localhost:7753,http://127.0.0.1:7753,http://192.168.1.2:7753}")
     private String corsAllowedOrigins;
 
     @Bean
