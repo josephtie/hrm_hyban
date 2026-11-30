@@ -13,7 +13,7 @@ services:
       POSTGRES_USER: ${POSTGRES_HRM_USER:-hyban_test}
       POSTGRES_PASSWORD: ${POSTGRES_HRM_PASSWORD:?Définir POSTGRES_HRM_PASSWORD dans Dokploy}
     expose:
-      - "5432"
+      - ${POSTGRES_HRM_PUBLIC_PORT:-5444}:5432
     volumes:
       - postgres_test_data:/var/lib/postgresql/data
     networks:
