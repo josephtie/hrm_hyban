@@ -27,7 +27,7 @@ services:
       POSTGRES_USER: ${POSTGRES_KEYCLOAK_USER:-keycloak_test}
       POSTGRES_PASSWORD: ${POSTGRES_KEYCLOAK_PASSWORD:?Définir POSTGRES_KEYCLOAK_PASSWORD dans Dokploy}
     expose:
-      - "5432"
+      - ${POSTGRES_KEYCLOAK_PUBLIC_PORT:-5449}:5432
     volumes:
       - postgres_test_keycloak_data:/var/lib/postgresql/data
     networks:
