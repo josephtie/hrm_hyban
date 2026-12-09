@@ -1,9 +1,6 @@
 package com.nectux.mizan.hyban.paie.web;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.nectux.mizan.hyban.paie.dto.*;
 import com.nectux.mizan.hyban.paie.entity.*;
 import com.nectux.mizan.hyban.paie.repository.BulletinPaieRepository;
@@ -42,7 +39,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort.Direction;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -111,7 +107,7 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
 
 
 	MethodsShared methodsShared = new MethodsShared();
-	List<LivreDePaie> livredepaieList=null;
+	List<LivreDePaieOld1> livredepaieList=null;
 	List<LivreDePaieSpeciale> livreDePaieSpeciales=null;
 	List<LivreDePaieV2> livredepaieListV2=null;
 	private PeriodePaie maperiode;
@@ -407,7 +403,7 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
        // Pageable pageable;
 		  LivredePaieDTO = bulletinPaieService.genererOptimiseMois1(page,id);
 
-		  livredepaieList = new ArrayList<LivreDePaie>();
+		  livredepaieList = new ArrayList<LivreDePaieOld1>();
 		  livredepaieList=LivredePaieDTO.getRows();
           generateBulletinApartirLivreDePaie(livredepaieList);
 		  System.out.println("ppppppppppppppppppppppppppppppppppppppppppppp"+rubriqueService.getRubriquesActives().toString());
@@ -416,7 +412,7 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
 		 return LivredePaieDTO;
 	}
 
-    public BulletinPaieDTO generateBulletinApartirLivreDePaie(  List<LivreDePaie> livredepaieList) {
+    public BulletinPaieDTO generateBulletinApartirLivreDePaie(  List<LivreDePaieOld1> livredepaieList) {
         BulletinPaieDTO bulletinDTO = new BulletinPaieDTO();
         List<BulletinPaie> bullList = new ArrayList<BulletinPaie>();
 
@@ -437,7 +433,7 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
         }
 
         if (livredepaieList != null) {
-            for (LivreDePaie livre : livredepaieList) {
+            for (LivreDePaieOld1 livre : livredepaieList) {
                 if (livre == null || livre.getBullpaie() == null || livre.getPeriodePaie() == null) {
                     continue;
                 }
@@ -535,7 +531,7 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
         logger.info("🚀 Démarrage du calcul à l'envers");
 
         PeriodePaie periode = periodePaieService.findPeriodeactive();
-        List<LivreDePaie> resultats = new ArrayList<>();
+        List<LivreDePaieOld1> resultats = new ArrayList<>();
 
         List<ContratPersonnel> contratsActifs = contratPersonnelRepository.findByStatut(true);
 
@@ -609,7 +605,7 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
                 }
 
                 // 🔥 INITIALISATION
-                LivreDePaie livre = new LivreDePaie(
+                LivreDePaieOld1 livre = new LivreDePaieOld1(
                         contrat.getPersonnel().getMatricule(),
                         contrat.getPersonnel().getNom() + " " + contrat.getPersonnel().getPrenom(),
                         nbpart,
@@ -645,7 +641,7 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
 
                     BigDecimal nouveauSursalaire = livre.getSursalaire().add(diff);
 
-                    livre = new LivreDePaie(
+                    livre = new LivreDePaieOld1(
                             contrat.getPersonnel().getMatricule(),
                             contrat.getPersonnel().getNom() + " " + contrat.getPersonnel().getPrenom(),
                             nbpart,
@@ -704,7 +700,7 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
 
     @ResponseStatus(HttpStatus.OK)
     @RequestMapping(value = "/calculalenvers", method = RequestMethod.POST)
-    public @ResponseBody LivreDePaie calculalenvers(
+    public @ResponseBody LivreDePaieOld1 calculalenvers(
             @RequestParam(value="idPersonnel", required=true) Long id,
             @RequestParam(value="netApayer", required=true) Double netCible,
             Principal principal) {
@@ -775,11 +771,11 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
         BigDecimal tolerance = new BigDecimal("1");
 
         BigDecimal sursalaire = BigDecimal.valueOf(5000);
-        LivreDePaie bulletin = null;
+        LivreDePaieOld1 bulletin = null;
 
         for (int i = 0; i < 25; i++) {
 
-            bulletin = new LivreDePaie(
+            bulletin = new LivreDePaieOld1(
                     contrat.getPersonnel().getMatricule(),
                     contrat.getPersonnel().getNom() + " " + contrat.getPersonnel().getPrenom(),
                     nbpart,

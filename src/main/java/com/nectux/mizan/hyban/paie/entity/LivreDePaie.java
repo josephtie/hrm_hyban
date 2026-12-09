@@ -279,6 +279,30 @@ public class LivreDePaie {
 
     private static final BigDecimal JOURS_OUVRABLES_MOIS = BigDecimal.valueOf(30);
     private static final BigDecimal PLAFOND_TRANSPORT = new BigDecimal("30000");
+
+    // --- Parametres reglementaires (a valider avec la notification CNPS / DGI en cours) ---
+    // Plafond mensuel d'assiette Prestations familiales + Maternite + Accidents du travail.
+    // 75 000 : communique CNPS aux employeurs du 11/01/2023 (plafond retraite 3 375 000 ;
+    // plancher de cotisation 75 000 toutes branches). Le bareme Cleiss (70 000) est perime.
+    private static final BigDecimal PLAFOND_PF_AT = new BigDecimal("75000");
+    // Plafond mensuel d'assiette Retraite (part salariale ET patronale).
+    private static final BigDecimal PLAFOND_RETRAITE = new BigDecimal("3375000");
+    // Proratisation des plafonds CNPS au nombre de jours travaille (mois incomplet : jours/30).
+    // DESACTIVE : le communique CNPS du 11/01/2023 ne la mentionne pas. A passer a true
+    // seulement apres confirmation ecrite de la CNPS (effet novembre 2026 : environ -92 000 FCFA).
+    private static final boolean PRORATISER_PLAFONDS_CNPS = false;
+    // Plancher mensuel de cotisation CNPS, toutes branches (communique CNPS du 11/01/2023) :
+    // la base ne peut etre inferieure a 75 000 FCFA (= SMIG). Pour un mois incomplet
+    // (0 < jours < 30) le plancher est ramene au prorata des jours, sinon un salarie paye
+    // quelques jours cotiserait sur un salaire qu'il n'a pas percu.
+    private static final BigDecimal PLANCHER_CNPS = new BigDecimal("75000");
+    private static final boolean APPLIQUER_PLANCHER_CNPS = true;
+    // Contribution a la charge de l'employeur, en % du brut imposable.
+    // Local : 1,2 % (confirme par la declaration ITS de la DGI).
+    // Expatrie : 10,4 % = 1,2 % + 9,2 % (source tierce : Rivermate ; ancien regime 12 % - 1,6 % de CN supprimee).
+    // A CONFIRMER aupres de la DGI / du fiscaliste avant mise en production.
+    private static final BigDecimal TAUX_CONTRIBUTION_EMPLOYEUR_LOCAL = new BigDecimal("1.2");
+    private static final BigDecimal TAUX_CONTRIBUTION_EMPLOYEUR_EXPATRIE = new BigDecimal("10.4");
     private BigDecimal netCible = BigDecimal.ZERO;
 
     public LivreDePaie() {
@@ -609,20 +633,20 @@ public class LivreDePaie {
                 .max(BigDecimal.ZERO);
 
         this.its = arrondiPaiement(itsNet);
-        this.is = this.its;
+        // CORRECTION : l'ITS est un impot du salarie ; il n'est plus recopie dans "is"
+        // (contribution employeur), sinon il est compte deux fois dans la masse salariale.
     }
 
     public BigDecimal calculCNPS(BigDecimal baseCnps) {
 
         final BigDecimal TAUX_CNPS = new BigDecimal("0.063");
-        final BigDecimal PLAFOND = new BigDecimal("3375000");
 
         if (baseCnps == null) {
             return BigDecimal.ZERO;
         }
 
-        // min(baseCnps, plafond)
-        BigDecimal baseRetenue = baseCnps.min(PLAFOND);
+        // max(plancher, min(base, plafond))
+        BigDecimal baseRetenue = baseCotisable(baseCnps, PLAFOND_RETRAITE);
 
         return baseRetenue
                 .multiply(TAUX_CNPS)
@@ -704,12 +728,15 @@ public class LivreDePaie {
         this.prestationFamiliale = calculerPrestationFamiliale();
         this.accidentTravail = calculerAccidentTravail();
 
+        // CORRECTION : assiette retraite patronale plafonnee, comme la part salariale.
         this.retraite = percent(
-                safe(brutImposable)
-                        .add(safe(indemniteRepresentation))
-                        .add(safe(autreNonImposable)),
+                baseCotisable(assietteCnps(), PLAFOND_RETRAITE),
                 BigDecimal.valueOf(7.7)
         );
+
+        // CORRECTION : "is" = contribution employeur (1,2 % du brut imposable, personnel local),
+        // et non plus une copie de l'ITS du salarie.
+        this.is = calculerContributionEmployeur(libelleNationalite());
 
         // CMU patronale dj calcul ailleurs
     }
@@ -718,7 +745,7 @@ public class LivreDePaie {
 
         this.totalPatronal = arrondiPaiement(
                 add(
-                        is, // ITS : composition conservée du moteur V2
+                        is, // contribution employeur (et non l'ITS du salarié)
                         ta,
                         fpc,
                         fpcregul,
@@ -744,40 +771,120 @@ public class LivreDePaie {
 
 
 
-    public BigDecimal calculerAccidentTravail() {
+    /**
+     * Contribution a la charge de l'employeur selon la nationalite du salarie :
+     * 1,2 % du brut imposable pour un Ivoirien, 10,4 % (1,2 % + 9,2 %) pour un expatrie.
+     *
+     * @param nationaliteLibelle libelle de la nationalite (ex. "Ivoirienne", "IVOIRIENNE", "Française").
+     *                           Si null ou vide : traite comme local (1,2 %).
+     */
+    public BigDecimal calculerContributionEmployeur(String nationaliteLibelle) {
+        BigDecimal taux = estIvoirien(nationaliteLibelle)
+                ? TAUX_CONTRIBUTION_EMPLOYEUR_LOCAL
+                : TAUX_CONTRIBUTION_EMPLOYEUR_EXPATRIE;
+        return percent(safe(brutImposable), taux);
+    }
 
-        BigDecimal plafond = new BigDecimal("75000");
-        BigDecimal taux = new BigDecimal("0.04");
+    /**
+     * Vrai si le libelle designe la nationalite ivoirienne (insensible a la casse, aux accents
+     * et aux espaces : "Ivoirienne", "IVOIRIENNE", "ivoirien", " Ivoirienne "...).
+     * Un libelle null ou vide est considere comme ivoirien (pas de surcharge sans donnee).
+     */
+    public static boolean estIvoirien(String nationaliteLibelle) {
+        if (nationaliteLibelle == null || nationaliteLibelle.trim().isEmpty()) {
+            return true;
+        }
+        String n = java.text.Normalizer.normalize(nationaliteLibelle.trim(), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toUpperCase(java.util.Locale.ROOT);
+        return n.startsWith("IVOIRIEN");
+    }
 
-        BigDecimal pf = safe(brutImposable)
-                .add(safe(autreNonImposable));
+    /**
+     * Libelle de la nationalite du salarie (Personnel.Nationnalite.libelle).
+     * A ADAPTER si le getter a un autre nom dans votre entite Personnel
+     * (ex. getNationalite() au lieu de getNationnalite()).
+     */
+    private String libelleNationalite() {
+        if (contratPersonnel == null
+                || contratPersonnel.getPersonnel() == null
+                || contratPersonnel.getPersonnel().getNationnalite() == null) {
+            return null;
+        }
+        return contratPersonnel.getPersonnel().getNationnalite().getLibelle();
+    }
 
-        if (pf.compareTo(plafond) <= 0) {
+    /**
+     * Base de cotisation CNPS d'une branche : max(plancher, min(assiette, plafond)).
+     * Le plancher ne s'applique que si l'assiette est > 0 (aucune cotisation sans remuneration)
+     * et il est toujours proratise aux jours travailles en mois incomplet.
+     * Le plafond n'est proratise que si PRORATISER_PLAFONDS_CNPS est actif.
+     */
+    private BigDecimal baseCotisable(BigDecimal assiette, BigDecimal plafondMensuel) {
+        BigDecimal base = safe(assiette);
+        if (base.signum() <= 0) {
             return BigDecimal.ZERO;
         }
+        BigDecimal plafond = plafondProratise(plafondMensuel);
+        BigDecimal resultat = base.min(plafond);
+        if (APPLIQUER_PLANCHER_CNPS) {
+            resultat = resultat.max(prorataJours(PLANCHER_CNPS).min(plafond));
+        }
+        return resultat;
+    }
 
-        return safe(brutImposable)
+    /** Montant mensuel ramene au prorata des jours travailles (mois incomplet), sinon inchange. */
+    private BigDecimal prorataJours(BigDecimal montantMensuel) {
+        if (jourTravail == null
+                || jourTravail.signum() <= 0
+                || jourTravail.compareTo(JOURS_OUVRABLES_MOIS) >= 0) {
+            return montantMensuel;
+        }
+        return montantMensuel
+                .multiply(jourTravail)
+                .divide(JOURS_OUVRABLES_MOIS, 4, RoundingMode.HALF_UP);
+    }
+
+    /**
+     * Plafond CNPS mensuel, reduit au prorata des jours travailles si PRORATISER_PLAFONDS_CNPS
+     * est actif et que le mois est incomplet (0 < jours < 30). Mois complet, jours inconnus
+     * ou superieurs a 30 : plafond plein.
+     */
+    private BigDecimal plafondProratise(BigDecimal plafondMensuel) {
+        return PRORATISER_PLAFONDS_CNPS ? prorataJours(plafondMensuel) : plafondMensuel;
+    }
+
+    /**
+     * Assiette CNPS commune aux branches Retraite, PF et AT (celle de la retenue salariale).
+     * Repli sur le brut imposable si calculBaseCnps() n'a pas encore ete execute.
+     */
+    private BigDecimal assietteCnps() {
+        return basecnps != null ? basecnps : safe(brutImposable);
+    }
+
+    public BigDecimal calculerAccidentTravail() {
+
+        BigDecimal taux = new BigDecimal("0.04"); // 2 a 5 % selon le secteur : verifier la notification CNPS
+
+        // CORRECTION : le plafond limite l'assiette ; il n'exonere plus les salaires <= plafond.
+        BigDecimal base = baseCotisable(assietteCnps(), PLAFOND_PF_AT);
+
+        return base
                 .multiply(taux)
                 .setScale(0, RoundingMode.HALF_UP);
     }
 
     public BigDecimal calculerPrestationFamiliale() {
 
-        BigDecimal plafond = new BigDecimal("75000");
-        BigDecimal taux = new BigDecimal("0.0575");
+        BigDecimal taux = new BigDecimal("0.0575"); // 5 % PF + 0,75 % maternite
 
-        BigDecimal pf = safe(brutImposable);
-        //.add(safe(autreNonImposable))
+        // CORRECTION : meme principe, assiette plafonnee (et non seuil de declenchement).
+        BigDecimal base = baseCotisable(assietteCnps(), PLAFOND_PF_AT);
 
-        if (pf.compareTo(plafond) <= 0) {
-            return BigDecimal.ZERO;
-        }
-        this.prestationFamiliale=safe(brutImposable)
+        this.prestationFamiliale = base
                 .multiply(taux)
                 .setScale(0, RoundingMode.HALF_UP);
-        return safe(brutImposable)
-                .multiply(taux)
-                .setScale(0, RoundingMode.HALF_UP);
+        return this.prestationFamiliale;
     }
 
 

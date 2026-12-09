@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.util.*;
 
 import com.nectux.mizan.hyban.paie.entity.BulletinPaie;
-import com.nectux.mizan.hyban.paie.entity.PrimePersonnel;
 import com.nectux.mizan.hyban.paie.repository.BulletinPaieRepository;
 import com.nectux.mizan.hyban.paie.repository.PrimePersonnelRepository;
 import com.nectux.mizan.hyban.parametrages.entity.Banque;
@@ -15,9 +14,7 @@ import com.nectux.mizan.hyban.parametrages.repository.PeriodePaieRepository;
 import com.nectux.mizan.hyban.parametrages.repository.PlanningCongeRepository;
 import com.nectux.mizan.hyban.parametrages.repository.TypeContratRepository;
 import com.nectux.mizan.hyban.personnel.dto.ContratPersonnelDTO;
-import com.nectux.mizan.hyban.personnel.dto.FonctionDTO;
 import com.nectux.mizan.hyban.personnel.dto.PersonnelDTO;
-import com.nectux.mizan.hyban.personnel.entity.Fonction;
 import com.nectux.mizan.hyban.personnel.entity.Personnel;
 import com.nectux.mizan.hyban.personnel.entity.Service;
 import com.nectux.mizan.hyban.personnel.enums.EtatContrat;
@@ -33,8 +30,6 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.transaction.annotation.Transactional;
 
 
-
-import com.nectux.mizan.hyban.paie.entity.LivreDePaie;
 import com.nectux.mizan.hyban.parametrages.repository.ExerciceRepository;
 import com.nectux.mizan.hyban.personnel.entity.ContratPersonnel;
 import com.nectux.mizan.hyban.personnel.repository.CategorieRepository;

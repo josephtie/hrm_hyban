@@ -28,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.persistence.EntityManager;
 
-import com.nectux.mizan.hyban.paie.entity.LivreDePaie;
+import com.nectux.mizan.hyban.paie.entity.LivreDePaieOld1;
 import com.nectux.mizan.hyban.paie.entity.PrimePersonnel;
 
 import com.nectux.mizan.hyban.parametrages.entity.PeriodePaie;
@@ -1243,7 +1243,7 @@ public class ContratPersonnelServiceImpl implements ContratPersonnelService {
 //		return contratPersonnelDTO;
 //	}
 
-	public LivreDePaie calculbullFirst(ContratPersonnel ctratpersonnellz, PeriodePaie periodePaieActif){
+	public LivreDePaieOld1 calculbullFirst(ContratPersonnel ctratpersonnellz, PeriodePaie periodePaieActif){
 		
 		BigDecimal[]  ancienete=calculAnciennete(ctratpersonnellz.getCategorie().getSalaireDeBase(),ctratpersonnellz.getPersonnel().getDateArrivee());
         BigDecimal newancienete;
@@ -1294,7 +1294,7 @@ public class ContratPersonnelServiceImpl implements ContratPersonnelService {
 				}
 				
 			} 
-			LivreDePaie livrePaiecalpm = new LivreDePaie(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), ctratpersonnellz.getPersonnel().getNombrePart(), op, ctratpersonnellz.getCategorie().getSalaireDeBase(),BigDecimal.valueOf(5000), ctratpersonnellz.getIndemniteLogement(),BigDecimal.valueOf(0), BigDecimal.valueOf(0),ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+			LivreDePaieOld1 livrePaiecalpm = new LivreDePaieOld1(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), ctratpersonnellz.getPersonnel().getNombrePart(), op, ctratpersonnellz.getCategorie().getSalaireDeBase(),BigDecimal.valueOf(5000), ctratpersonnellz.getIndemniteLogement(),BigDecimal.valueOf(0), BigDecimal.valueOf(0),ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
 			try { 
 			 int pi=0;
 				while (livrePaiecalpm.getNetPayer()!=ctratpersonnellz.getNetAPayer() || pi==3) {		 				
@@ -1302,7 +1302,7 @@ public class ContratPersonnelServiceImpl implements ContratPersonnelService {
 					nouvMontantBrutImp=ctratpersonnellz.getNetAPayer().multiply(livrePaiecalpm.getBrutImposable()).divide(livrePaiecalpm.getNetPayer());
 					nouvDiff=nouvMontantBrutImp.subtract(livrePaiecalpm.getBrutImposable());
 					nouvSursal=nouvDiff.add(livrePaiecalpm.getSursalaire());
-					livrePaiecalpm = new LivreDePaie(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), ctratpersonnellz.getPersonnel().getNombrePart(), op, ctratpersonnellz.getCategorie().getSalaireDeBase(),nouvSursal, ctratpersonnellz.getIndemniteLogement(), BigDecimal.valueOf(0), BigDecimal.valueOf(0),ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+					livrePaiecalpm = new LivreDePaieOld1(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), ctratpersonnellz.getPersonnel().getNombrePart(), op, ctratpersonnellz.getCategorie().getSalaireDeBase(),nouvSursal, ctratpersonnellz.getIndemniteLogement(), BigDecimal.valueOf(0), BigDecimal.valueOf(0),ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
 			//	 logger.info("*********************SECOND BULLETIN********************############## SECOND BULLETIN #############-----------"+livrePaiecal.toString());	
 					pi=pi+1;
 			  }
