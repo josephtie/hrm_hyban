@@ -1377,50 +1377,57 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
                 .orElseThrow(() -> new EntityNotFoundException("PériodePaie not found: " + idPeriode));
 
         // 2️⃣ Précharger tout le personnel actif
-        List<Personnel> personnelActifs = personnelRepository.findByStatutAndRetraitEffectOrderByNomAsc(true, false);
-        // Mode sélection : ne garder que les personnels demandés
-        final List<Personnel> personnelList = (idsPersonnel != null)
-                ? personnelActifs.stream()
-                        .filter(p -> idsPersonnel.contains(p.getId()))
-                        .collect(Collectors.toList())
-                : personnelActifs;
-        logger.info("📊 [DIAG] Personnel (statut=true, retraitEffect=false) : {} entrée(s)", personnelList.size());
-
-        // 3️⃣ Précharger tous les contrats actifs
-        List<ContratPersonnel> contrats = contratPersonnelRepository.findLastByStatutTrue();
-        logger.info("📊 [DIAG] Contrats (findLastByStatutTrue)             : {} entrée(s)", contrats.size());
-
-        // Décompte des contrats avec depart=true (utile pour comparer avec /api/personnels)
-        long contratsAvecDepart = contrats.stream()
-                .filter(c -> Boolean.TRUE.equals(c.getDepart()))
-                .count();
-        logger.info("📊 [DIAG] Dont contrats depart=true                    : {}", contratsAvecDepart);
-
-// 4️⃣ Créer une Map des contrats uniquement pour le personnel actif
-        // En cas de plusieurs contrats actifs pour un même personnel, on garde
-        // celui dont l'id est le plus élevé (= le plus récent).
-        Map<Long, ContratPersonnel> contratParPersonnel = contrats.stream()
-                .filter(c -> personnelList.contains(c.getPersonnel()))
-                .collect(Collectors.toMap(
-                        c -> c.getPersonnel().getId(),
-                        c -> c,
-                        (a, b) -> a.getId() >= b.getId() ? a : b
-                ));
-        logger.info("📊 [DIAG] Map contratParPersonnel (1 contrat / pers)   : {} entrée(s)", contratParPersonnel.size());
-
-        // Personnels actifs SANS contrat correspondant -> exclus du livre de paie.
-        long personnelsSansContrat = personnelList.stream()
-                .filter(p -> !contratParPersonnel.containsKey(p.getId()))
-                .count();
-        logger.info("📊 [DIAG] Personnels sans contrat dans la map          : {}", personnelsSansContrat);
+//        List<Personnel> personnelActifs = personnelRepository.findByStatutAndRetraitEffectOrderByNomAsc(true, false);
+//        // Mode sélection : ne garder que les personnels demandés
+//        final List<Personnel> personnelList = (idsPersonnel != null)
+//                ? personnelActifs.stream()
+//                        .filter(p -> idsPersonnel.contains(p.getId()))
+//                        .collect(Collectors.toList())
+//                : personnelActifs;
+//        logger.info("📊 [DIAG] Personnel (statut=true, retraitEffect=false) : {} entrée(s)", personnelList.size());
+//
+//        // 3️⃣ Précharger tous les contrats actifs
+//        List<ContratPersonnel> contrats = contratPersonnelRepository.findLastByStatutTrue();
+//        logger.info("📊 [DIAG] Contrats (findLastByStatutTrue)             : {} entrée(s)", contrats.size());
+//
+//        // Décompte des contrats avec depart=true (utile pour comparer avec /api/personnels)
+//        long contratsAvecDepart = contrats.stream()
+//                .filter(c -> Boolean.TRUE.equals(c.getDepart()))
+//                .count();
+//        logger.info("📊 [DIAG] Dont contrats depart=true                    : {}", contratsAvecDepart);
+//
+//// 4️⃣ Créer une Map des contrats uniquement pour le personnel actif
+//        // En cas de plusieurs contrats actifs pour un même personnel, on garde
+//        // celui dont l'id est le plus élevé (= le plus récent).
 //        Map<Long, ContratPersonnel> contratParPersonnel = contrats.stream()
-//                .filter(c -> c.getPersonnel().getStatut() && !c.getPersonnel().getRetraitEffect())
-//                .collect(Collectors.toMap(c -> c.getPersonnel().getId(), c -> c));
-//		Map<Long, ContratPersonnel> contratParPersonnel = contrats.stream()
-//				.collect(Collectors.toMap(c -> c.getPersonnel().getId(), c -> c));
+//                .filter(c -> personnelList.contains(c.getPersonnel()))
+//                .collect(Collectors.toMap(
+//                        c -> c.getPersonnel().getId(),
+//                        c -> c,
+//                        (a, b) -> a.getId() >= b.getId() ? a : b
+//                ));
+//        logger.info("📊 [DIAG] Map contratParPersonnel (1 contrat / pers)   : {} entrée(s)", contratParPersonnel.size());
+//
+//        // Personnels actifs SANS contrat correspondant -> exclus du livre de paie.
+//        long personnelsSansContrat = personnelList.stream()
+//                .filter(p -> !contratParPersonnel.containsKey(p.getId()))
+//                .count();
+//        logger.info("📊 [DIAG] Personnels sans contrat dans la map          : {}", personnelsSansContrat);
+////        Map<Long, ContratPersonnel> contratParPersonnel = contrats.stream()
+////                .filter(c -> c.getPersonnel().getStatut() && !c.getPersonnel().getRetraitEffect())
+////                .collect(Collectors.toMap(c -> c.getPersonnel().getId(), c -> c));
+////		Map<Long, ContratPersonnel> contratParPersonnel = contrats.stream()
+////				.collect(Collectors.toMap(c -> c.getPersonnel().getId(), c -> c));
 
 
+// 2️⃣ Précharger les IDs du personnel actif (plus rapide et fiable que .contains() sur l'objet)
+        Set<Long> activePersonnelIds = personnelRepository.findByStatutAndRetraitEffectOrderByNomAsc(true, false)
+                .stream()
+                .map(Personnel::getId)
+                .collect(Collectors.toSet());
 
+// 3️⃣ Précharger tous les contrats actifs
+        List<ContratPersonnel> lescontrats = contratPersonnelRepository.findByStatutTrueAndDepartFalse();
 
 
         // 4️⃣ Précharger les primes
@@ -1468,9 +1475,10 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 
 
         // 7️⃣ Traiter chaque personnel
-        for (Personnel person : personnelList) {
+        for (ContratPersonnel contrat : lescontrats) {
 
-            ContratPersonnel contrat = contratParPersonnel.get(person.getId());
+            Personnel person = contrat.getPersonnel();
+            Long personnelId = person.getId();
             if (contrat == null) continue;
 
             LivreDePaie livrePaie = new LivreDePaie();

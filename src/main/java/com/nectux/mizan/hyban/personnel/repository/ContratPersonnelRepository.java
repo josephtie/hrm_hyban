@@ -165,5 +165,6 @@ public interface ContratPersonnelRepository extends JpaRepository<ContratPersonn
     void updateContractEnd(@Param("id") Long id, @Param("depart") Boolean depart, @Param("statut") Boolean statut, @Param("etatContrat") String etatContrat, @Param("dateFin") java.util.Date dateFin, @Param("dateMod") java.util.Date dateMod, @Param("observCtrat") String observCtrat, @Param("soldeCalcule") Boolean soldeCalcule, @Param("motifCloture") String motifCloture, @Param("operationContrat") String operationContrat);
 
 
+    List<ContratPersonnel> findByStatutTrueAndDepartFalse();
 }
 
