@@ -2156,64 +2156,74 @@ const loadPrimeCatalogColumns = async (preferredPersonnel?: Personnel | null) =>
   }
 }
 
-// Charge toutes les lignes du Livre de Paie depuis le backend (mode scroll sans pagination).
+// Applique un LivreDePaieDTO (rows backend) aux données du tableau livre de paie.
+const applyLivreDto = (dto: any): boolean => {
+  const rows: any[] = Array.isArray(dto?.rows) ? dto.rows : []
+  livrePrimesImpCols.value = [...cataloguePrimesImpCols.value]
+  livrePrimesImposeNonCols.value = [...cataloguePrimesImposeNonCols.value]
+  livrePrimesSocialeCols.value = [...cataloguePrimesSocialeCols.value]
+  livrePrimesMutuelleCols.value = [...cataloguePrimesMutuelleCols.value]
+  livrePrimesGainsCols.value = [...cataloguePrimesGainsCols.value]
+
+  // 🔍 Découvrir et ajouter les colonnes manquantes présentes dans les lignes chargées
+  mergeMissingPrimeColumns(livrePrimesImpCols, rows, [
+    r => r?.listIndemniteBrut, r => r?.listIndemBrut,
+    r => r?.bullpaie?.listIndemniteBrut, r => r?.bullpaie?.listIndemBrut
+  ])
+  mergeMissingPrimeColumns(livrePrimesImposeNonCols, rows, [
+    r => r?.listIndemniteNonImp, r => r?.listIndemBrutNonImp,
+    r => r?.bullpaie?.listIndemniteNonImp, r => r?.bullpaie?.listIndemBrutNonImp
+  ])
+  mergeMissingPrimeColumns(livrePrimesSocialeCols, rows, [
+    r => r?.listRetenueSociale, r => r?.listRetenueSocial,
+    r => r?.bullpaie?.listRetenueSociale, r => r?.bullpaie?.listRetenueSocial
+  ])
+  mergeMissingPrimeColumns(livrePrimesMutuelleCols, rows, [
+    r => r?.listRetenueMutuellt, r => r?.listRetenueMutuelle,
+    r => r?.bullpaie?.listRetenueMutuellt, r => r?.bullpaie?.listRetenueMutuelle
+  ])
+  mergeMissingPrimeColumns(livrePrimesGainsCols, rows, [
+    r => r?.listGainsNet, r => r?.listPrimeGains,
+    r => r?.bullpaie?.listGainsNet, r => r?.bullpaie?.listPrimeGains
+  ])
+
+  livrePaieData.value = rows.map(mapLivreRow)
+  livreTotal.value = Number(dto?.total ?? rows.length)
+  return true
+}
+
+// Charge toutes les lignes du Livre de Paie depuis le backend.
+// La génération est lancée en arrière-plan (job async + polling) car le calcul
+// peut durer ~20 min et dépasser les timeouts HTTP.
 const loadLivrePaiePage = async () => {
   generating.value = true
   try {
-    // Mode scroll : backend renvoie toutes les lignes (limit=0)
-    const res = await livrePaieService.generateBulletins(
-      currentPeriode.value?.id
-    )
-
-    if (!res.success) {
-      ElMessage.error(res.message || 'Erreur lors du chargement du livre de paie')
+    const start = await livrePaieService.startBulletinGeneration(currentPeriode.value?.id)
+    if (!start.success || !start.data?.jobId) {
+      ElMessage.error(start.message || 'Impossible de lancer la génération')
       return false
     }
 
-    const rows: any[] = Array.isArray(res.data?.rows) ? res.data.rows : []
-    livrePrimesImpCols.value = [...cataloguePrimesImpCols.value]
-    livrePrimesImposeNonCols.value = [...cataloguePrimesImposeNonCols.value]
-    livrePrimesSocialeCols.value = [...cataloguePrimesSocialeCols.value]
-    livrePrimesMutuelleCols.value = [...cataloguePrimesMutuelleCols.value]
-    livrePrimesGainsCols.value = [...cataloguePrimesGainsCols.value]
+    const dto = await pollGenerationJob(start.data.jobId)
+    if (dto === null) return false
 
-    // 🔍 Découvrir et ajouter les colonnes manquantes présentes dans les lignes chargées
-    mergeMissingPrimeColumns(livrePrimesImpCols, rows, [
-      r => r?.listIndemniteBrut, r => r?.listIndemBrut,
-      r => r?.bullpaie?.listIndemniteBrut, r => r?.bullpaie?.listIndemBrut
-    ])
-    mergeMissingPrimeColumns(livrePrimesImposeNonCols, rows, [
-      r => r?.listIndemniteNonImp, r => r?.listIndemBrutNonImp,
-      r => r?.bullpaie?.listIndemniteNonImp, r => r?.bullpaie?.listIndemBrutNonImp
-    ])
-    mergeMissingPrimeColumns(livrePrimesSocialeCols, rows, [
-      r => r?.listRetenueSociale, r => r?.listRetenueSocial,
-      r => r?.bullpaie?.listRetenueSociale, r => r?.bullpaie?.listRetenueSocial
-    ])
-    mergeMissingPrimeColumns(livrePrimesMutuelleCols, rows, [
-      r => r?.listRetenueMutuellt, r => r?.listRetenueMutuelle,
-      r => r?.bullpaie?.listRetenueMutuellt, r => r?.bullpaie?.listRetenueMutuelle
-    ])
-    mergeMissingPrimeColumns(livrePrimesGainsCols, rows, [
-      r => r?.listGainsNet, r => r?.listPrimeGains,
-      r => r?.bullpaie?.listGainsNet, r => r?.bullpaie?.listPrimeGains
-    ])
-
-    livrePaieData.value = rows.map(mapLivreRow)
-    livreTotal.value = Number(res.data?.total ?? rows.length)
-    return true
+    return applyLivreDto(dto)
   } catch (e: any) {
     console.error('loadLivrePaiePage error', e)
     ElMessage.error(e?.message || 'Erreur lors du chargement du livre de paie')
-    livrePrimesImpCols.value = []
-    livrePrimesImposeNonCols.value = []
-    livrePrimesSocialeCols.value = []
-    livrePrimesMutuelleCols.value = []
-    livrePrimesGainsCols.value = []
+    resetLivrePrimeColumns()
     return false
   } finally {
     generating.value = false
   }
+}
+
+const resetLivrePrimeColumns = () => {
+  livrePrimesImpCols.value = []
+  livrePrimesImposeNonCols.value = []
+  livrePrimesSocialeCols.value = []
+  livrePrimesMutuelleCols.value = []
+  livrePrimesGainsCols.value = []
 }
 
 const loadBulletinsPage = async () => {
@@ -2303,6 +2313,44 @@ const searchBulletins = () => {
   loadBulletinsPage()
 }
 
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+
+// Poll le statut d'un job de génération async jusqu'à SUCCESS/ERROR.
+// Le calcul peut durer ~20 min : deadline large (45 min), intervalle 5s.
+const pollGenerationJob = async (jobId: string): Promise<any | null> => {
+  const loading = ElLoading.service({
+    lock: true,
+    text: 'Génération des bulletins en cours... (cela peut prendre ~20 minutes)',
+    background: 'rgba(0, 0, 0, 0.7)'
+  })
+  const deadline = Date.now() + 45 * 60 * 1000
+  try {
+    while (Date.now() < deadline) {
+      await sleep(5000)
+      const res = await livrePaieService.getBulletinGenerationStatus(jobId)
+      if (!res.success || !res.data) {
+        ElMessage.error(res.message || 'Erreur de suivi de la génération')
+        return null
+      }
+      if (res.data.status === 'SUCCESS') {
+        return res.data.result ?? {}
+      }
+      if (res.data.status === 'ERROR') {
+        ElMessage.error(res.data.error || 'La génération a échoué côté serveur')
+        return null
+      }
+    }
+    ElMessage.error('Délai de génération dépassé (45 min). Vérifiez le serveur.')
+    return null
+  } catch (e: any) {
+    console.error('pollGenerationJob error', e)
+    ElMessage.error(e?.message || 'Erreur pendant le suivi de la génération')
+    return null
+  } finally {
+    loading.close()
+  }
+}
+
 const generateBulletins = async () => {
   const ok = await loadLivrePaiePage()
   if (!ok) return
@@ -2312,7 +2360,7 @@ const generateBulletins = async () => {
   bulletinsCurrentPage.value = 1
   await loadBulletinsPage()
 
-  ElMessage.success(`${livreTotal.value} ligne(s) générée(s) dans le livre de paie`) 
+  ElMessage.success(`${livreTotal.value} ligne(s) générée(s) dans le livre de paie`)
   showGenerateModal.value = false
   activeTab.value = 'livre-paie'
 }

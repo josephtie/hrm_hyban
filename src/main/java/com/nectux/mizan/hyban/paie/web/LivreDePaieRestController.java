@@ -19,6 +19,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.nectux.mizan.hyban.paie.dto.LivreDePaieDTO;
 import com.nectux.mizan.hyban.paie.service.BulletinPaieService;
+import com.nectux.mizan.hyban.paie.service.GenerationJobService;
 import com.nectux.mizan.hyban.parametrages.entity.PeriodePaie;
 import com.nectux.mizan.hyban.parametrages.service.PeriodePaieService;
 
@@ -52,6 +53,9 @@ public class LivreDePaieRestController {
 
     @Autowired
     private com.nectux.mizan.hyban.paie.service.CadragePaieService cadragePaieService;
+
+    @Autowired
+    private com.nectux.mizan.hyban.paie.service.GenerationJobService generationJobService;
 
     /**
      * Génère et enregistre les bulletins de paie pour la période demandée.
@@ -97,6 +101,63 @@ public class LivreDePaieRestController {
         }
     }
 
+
+
+    /**
+     * Lance la génération des bulletins de paie en arrière-plan.
+     * Retourne immédiatement un jobId à poller via /generation-status/{jobId}.
+     * À utiliser quand le calcul dépasse les timeouts HTTP (~20 min).
+     *
+     * REST Endpoint : POST /api/paie/bulletin/saveBullPersonnel-async
+     * Body JSON : { "idPeriode": 1 }   // optionnel
+     */
+    @PostMapping(value = "/saveBullPersonnel-async")
+    public ResponseEntity<GenerationJobResponse> saveBullPersonnelAsync(@RequestBody(required = false) GenerationRequest request) {
+        try {
+            Long idPeriode = (request != null) ? request.getIdPeriode() : null;
+
+            if (idPeriode == null) {
+                PeriodePaie active = periodePaieService.findPeriodeactive();
+                if (active == null) {
+                    return ResponseEntity.badRequest().build();
+                }
+                idPeriode = active.getId();
+            }
+
+            logger.info(">>> Lancement génération async bulletins pour période id={}", idPeriode);
+            GenerationJobService.GenerationJob job = generationJobService.startGeneration(idPeriode);
+
+            GenerationJobResponse resp = new GenerationJobResponse();
+            resp.setJobId(job.getJobId());
+            resp.setStatus(job.getStatus().name());
+            return ResponseEntity.ok(resp);
+        } catch (Exception e) {
+            logger.error("Erreur lors du lancement async de la génération des bulletins", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    /**
+     * Statut d'un job de génération async.
+     *
+     * REST Endpoint : GET /api/paie/bulletin/generation-status/{jobId}
+     */
+    @GetMapping(value = "/generation-status/{jobId}")
+    public ResponseEntity<GenerationJobResponse> generationStatus(@PathVariable String jobId) {
+        GenerationJobService.GenerationJob job = generationJobService.findJob(jobId);
+        if (job == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        GenerationJobResponse resp = new GenerationJobResponse();
+        resp.setJobId(job.getJobId());
+        resp.setStatus(job.getStatus().name());
+        resp.setError(job.getError());
+        if (job.getStatus() == GenerationJobService.Status.SUCCESS) {
+            resp.setResult(job.getResult());
+        }
+        return ResponseEntity.ok(resp);
+    }
 
 
 //    @ResponseStatus(HttpStatus.OK)
@@ -260,6 +321,23 @@ public class LivreDePaieRestController {
             logger.error("Erreur lors de l'analyse des anomalies", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
+    }
+
+    /** Réponse du endpoint async : jobId + statut + résultat optionnel. */
+    public static class GenerationJobResponse {
+        private String jobId;
+        private String status;
+        private String error;
+        private LivreDePaieDTO result;
+
+        public String getJobId() { return jobId; }
+        public void setJobId(String jobId) { this.jobId = jobId; }
+        public String getStatus() { return status; }
+        public void setStatus(String status) { this.status = status; }
+        public String getError() { return error; }
+        public void setError(String error) { this.error = error; }
+        public LivreDePaieDTO getResult() { return result; }
+        public void setResult(LivreDePaieDTO result) { this.result = result; }
     }
 
     /** Payload JSON pour la génération du livre de paie. */

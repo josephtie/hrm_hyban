@@ -321,6 +321,55 @@ class LivrePaieService {
   }
 
   /**
+   * Lance la génération des bulletins en arrière-plan (évite les timeouts HTTP
+   * quand le calcul dépasse ~10-20 min). Retourne un jobId à poller.
+   * Endpoint : POST /api/paie/bulletin/saveBullPersonnel-async
+   */
+  async startBulletinGeneration(idPeriode?: number): Promise<ApiResponse<{ jobId: string } | null>> {
+    try {
+      const res = await this.api.post('/paie/bulletin/saveBullPersonnel-async', {
+        idPeriode: idPeriode ?? null
+      })
+      const dto = res.data || {}
+      return {
+        success: !!dto.jobId,
+        data: { jobId: dto.jobId },
+        message: dto.jobId ? 'Génération lancée' : 'Impossible de lancer la génération'
+      }
+    } catch (e: any) {
+      console.error('Erreur lancement génération async:', e)
+      return {
+        success: false,
+        data: null,
+        message: e?.response?.data?.message || e?.message || 'Erreur de lancement de la génération'
+      }
+    }
+  }
+
+  /**
+   * Statut d'un job de génération async.
+   * Endpoint : GET /api/paie/bulletin/generation-status/{jobId}
+   */
+  async getBulletinGenerationStatus(jobId: string): Promise<ApiResponse<{
+    status: 'RUNNING' | 'SUCCESS' | 'ERROR'
+    result?: any
+    error?: string
+  } | null>> {
+    try {
+      const res = await this.api.get(`/paie/bulletin/generation-status/${jobId}`)
+      const dto = res.data || {}
+      return { success: true, data: dto }
+    } catch (e: any) {
+      console.error('Erreur statut génération:', e)
+      return {
+        success: false,
+        data: null,
+        message: e?.response?.data?.message || e?.message || 'Erreur de récupération du statut'
+      }
+    }
+  }
+
+  /**
    * Génère et enregistre les bulletins de paie pour une sélection de personnels.
    * Seuls les bulletins des personnels choisis sont remplacés sur la période.
    * Endpoint : POST /api/paie/bulletin/generer-selection
