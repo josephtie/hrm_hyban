@@ -171,9 +171,45 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
 		resp.setJobId(job.getJobId());
 		resp.setStatus(job.getStatus().name());
 		resp.setError(job.getError());
-		if (job.getStatus() == GenerationJobService.Status.SUCCESS) {
-			resp.setResult(job.getResult());
+		return ResponseEntity.ok(resp);
+	}
+
+	/**
+	 * Résultat paginé d'un job de génération async.
+	 * Les lignes sont des entités volumineuses : on les renvoie par blocs
+	 * pour éviter une réponse JSON géante qui dépasserait les timeouts.
+	 *
+	 * REST Endpoint : GET /api/paie/bulletin/generation-result/{jobId}?offset=0&limit=500
+	 */
+	@GetMapping(value = "/generation-result/{jobId}")
+	@ResponseBody
+	public ResponseEntity<Map<String, Object>> generationResult(
+			@PathVariable String jobId,
+			@RequestParam(defaultValue = "0") int offset,
+			@RequestParam(defaultValue = "500") int limit) {
+		GenerationJobService.GenerationJob job = generationJobService.findJob(jobId);
+		if (job == null) {
+			return ResponseEntity.notFound().build();
 		}
+		if (job.getStatus() != GenerationJobService.Status.SUCCESS || job.getResult() == null) {
+			Map<String, Object> pending = new HashMap<>();
+			pending.put("result", "en_cours");
+			pending.put("status", job.getStatus().name());
+			return ResponseEntity.ok(pending);
+		}
+
+		List<LivreDePaie> rows = job.getResult().getRows() != null
+				? job.getResult().getRows() : Collections.emptyList();
+		int from = Math.min(Math.max(offset, 0), rows.size());
+		int to = Math.min(from + Math.max(limit, 1), rows.size());
+
+		Map<String, Object> resp = new HashMap<>();
+		resp.put("result", "success");
+		resp.put("rows", rows.subList(from, to));
+		resp.put("total", rows.size());
+		resp.put("offset", from);
+		resp.put("count", to - from);
+		resp.put("done", to >= rows.size());
 		return ResponseEntity.ok(resp);
 	}
 
@@ -485,6 +521,7 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
           generateBulletinApartirLivreDePaie(livredepaieList);
 		  System.out.println("ppppppppppppppppppppppppppppppppppppppppppppp"+rubriqueService.getRubriquesActives().toString());
 		modelMap.addAttribute("rubrique",rubriqueService.getRubriquesActives());
+		LivredePaieDTO.setRows(LivredePaieDTO.getRows());
 		LivredePaieDTO.setResult("success");
 		 return LivredePaieDTO;
 	}

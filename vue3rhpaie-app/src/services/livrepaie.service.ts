@@ -370,6 +370,39 @@ class LivrePaieService {
   }
 
   /**
+   * Récupère une page du résultat d'un job de génération async.
+   * Les lignes sont renvoyées par blocs pour éviter une réponse JSON géante.
+   * Endpoint : GET /api/paie/bulletin/generation-result/{jobId}
+   */
+  async getBulletinGenerationResult(
+    jobId: string,
+    offset: number = 0,
+    limit: number = 500
+  ): Promise<ApiResponse<{
+    result: string
+    status?: string
+    rows?: any[]
+    total?: number
+    count?: number
+    done?: boolean
+  } | null>> {
+    try {
+      const res = await this.api.get(`/paie/bulletin/generation-result/${jobId}`, {
+        params: { offset, limit }
+      })
+      const dto = res.data || {}
+      return { success: true, data: dto }
+    } catch (e: any) {
+      console.error('Erreur récupération résultat génération:', e)
+      return {
+        success: false,
+        data: null,
+        message: e?.response?.data?.message || e?.message || 'Erreur de récupération du résultat'
+      }
+    }
+  }
+
+  /**
    * Génère et enregistre les bulletins de paie pour une sélection de personnels.
    * Seuls les bulletins des personnels choisis sont remplacés sur la période.
    * Endpoint : POST /api/paie/bulletin/generer-selection

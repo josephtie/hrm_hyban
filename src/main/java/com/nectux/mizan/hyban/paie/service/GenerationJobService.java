@@ -65,10 +65,18 @@ public class GenerationJobService {
      * Lance la génération de manière asynchrone et retourne le job créé.
      */
     public GenerationJob startGeneration(Long idPeriode) {
+        purgeOldJobs();
         GenerationJob job = new GenerationJob(UUID.randomUUID().toString());
         jobs.put(job.getJobId(), job);
         executor.submit(() -> run(job, idPeriode));
         return job;
+    }
+
+    /** Supprime les jobs terminés depuis plus de 2 heures. */
+    private void purgeOldJobs() {
+        LocalDateTime limit = LocalDateTime.now().minusHours(2);
+        jobs.values().removeIf(j ->
+                j.getStatus() != Status.RUNNING && j.getFinishedAt() != null && j.getFinishedAt().isBefore(limit));
     }
 
     private void run(GenerationJob job, Long idPeriode) {
