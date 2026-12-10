@@ -3,6 +3,7 @@ package com.nectux.mizan.hyban.paie.web;
 import com.nectux.mizan.hyban.paie.dto.AnomaliePaieDTO;
 import com.nectux.mizan.hyban.paie.dto.CadragePaieDTO;
 import com.nectux.mizan.hyban.paie.dto.SimulationPaieRequest;
+import com.nectux.mizan.hyban.paie.entity.LivreDePaie;
 import com.nectux.mizan.hyban.paie.entity.LivreDePaieOld1;
 import com.nectux.mizan.hyban.paie.entity.LivreDePaieSpeciale;
 import org.slf4j.Logger;
@@ -37,7 +38,7 @@ public class LivreDePaieRestController {
     private static final Logger logger = LoggerFactory.getLogger(LivreDePaieRestController.class);
 
 
-    List<LivreDePaieOld1> livredepaieList=null;
+    List<LivreDePaie> livredepaieList=null;
     List<LivreDePaieSpeciale> livreDePaieSpeciales=null;
     @Autowired
     @Qualifier("bulletinPaieService")

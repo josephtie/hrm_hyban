@@ -107,7 +107,7 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
 
 
 	MethodsShared methodsShared = new MethodsShared();
-	List<LivreDePaieOld1> livredepaieList=null;
+	List<LivreDePaie> livredepaieList=null;
 	List<LivreDePaieSpeciale> livreDePaieSpeciales=null;
 	List<LivreDePaieV2> livredepaieListV2=null;
 	private PeriodePaie maperiode;
@@ -403,7 +403,7 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
        // Pageable pageable;
 		  LivredePaieDTO = bulletinPaieService.genererOptimiseMois1(page,id);
 
-		  livredepaieList = new ArrayList<LivreDePaieOld1>();
+		  livredepaieList = new ArrayList<LivreDePaie>();
 		  livredepaieList=LivredePaieDTO.getRows();
           generateBulletinApartirLivreDePaie(livredepaieList);
 		  System.out.println("ppppppppppppppppppppppppppppppppppppppppppppp"+rubriqueService.getRubriquesActives().toString());
@@ -412,7 +412,7 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
 		 return LivredePaieDTO;
 	}
 
-    public BulletinPaieDTO generateBulletinApartirLivreDePaie(  List<LivreDePaieOld1> livredepaieList) {
+    public BulletinPaieDTO generateBulletinApartirLivreDePaie(  List<LivreDePaie> livredepaieList) {
         BulletinPaieDTO bulletinDTO = new BulletinPaieDTO();
         List<BulletinPaie> bullList = new ArrayList<BulletinPaie>();
 
@@ -433,7 +433,7 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
         }
 
         if (livredepaieList != null) {
-            for (LivreDePaieOld1 livre : livredepaieList) {
+            for (LivreDePaie livre : livredepaieList) {
                 if (livre == null || livre.getBullpaie() == null || livre.getPeriodePaie() == null) {
                     continue;
                 }
@@ -531,7 +531,7 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
         logger.info("🚀 Démarrage du calcul à l'envers");
 
         PeriodePaie periode = periodePaieService.findPeriodeactive();
-        List<LivreDePaieOld1> resultats = new ArrayList<>();
+        List<LivreDePaie> resultats = new ArrayList<>();
 
         List<ContratPersonnel> contratsActifs = contratPersonnelRepository.findByStatut(true);
 
@@ -605,7 +605,7 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
                 }
 
                 // 🔥 INITIALISATION
-                LivreDePaieOld1 livre = new LivreDePaieOld1(
+                LivreDePaie livre = new LivreDePaie(
                         contrat.getPersonnel().getMatricule(),
                         contrat.getPersonnel().getNom() + " " + contrat.getPersonnel().getPrenom(),
                         nbpart,
@@ -641,7 +641,7 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
 
                     BigDecimal nouveauSursalaire = livre.getSursalaire().add(diff);
 
-                    livre = new LivreDePaieOld1(
+                    livre = new LivreDePaie(
                             contrat.getPersonnel().getMatricule(),
                             contrat.getPersonnel().getNom() + " " + contrat.getPersonnel().getPrenom(),
                             nbpart,
@@ -700,7 +700,7 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
 
     @ResponseStatus(HttpStatus.OK)
     @RequestMapping(value = "/calculalenvers", method = RequestMethod.POST)
-    public @ResponseBody LivreDePaieOld1 calculalenvers(
+    public @ResponseBody LivreDePaie calculalenvers(
             @RequestParam(value="idPersonnel", required=true) Long id,
             @RequestParam(value="netApayer", required=true) Double netCible,
             Principal principal) {
@@ -771,11 +771,11 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
         BigDecimal tolerance = new BigDecimal("1");
 
         BigDecimal sursalaire = BigDecimal.valueOf(5000);
-        LivreDePaieOld1 bulletin = null;
+        LivreDePaie bulletin = null;
 
         for (int i = 0; i < 25; i++) {
 
-            bulletin = new LivreDePaieOld1(
+            bulletin = new LivreDePaie(
                     contrat.getPersonnel().getMatricule(),
                     contrat.getPersonnel().getNom() + " " + contrat.getPersonnel().getPrenom(),
                     nbpart,

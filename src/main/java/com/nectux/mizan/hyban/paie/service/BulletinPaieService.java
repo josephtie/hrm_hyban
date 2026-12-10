@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import com.nectux.mizan.hyban.paie.dto.*;
+import com.nectux.mizan.hyban.paie.entity.LivreDePaie;
 import com.nectux.mizan.hyban.paie.entity.LivreDePaieOld1;
 import com.nectux.mizan.hyban.parametrages.entity.PeriodePaie;
 import com.nectux.mizan.hyban.paie.entity.BulletinPaie;
@@ -30,7 +31,7 @@ public interface BulletinPaieService {
 	 *  optionnels (catégorie/salaire de base, sursalaire, transport,
 	 *  situation matrimoniale, nombre d'enfants, net cible). */
 	public LivreDePaieDTO   simulerBulletin(SimulationPaieRequest request);
-	public BulletinPaieDTO generateLivreDePaie(Pageable pageable, Long idPeriode, List<LivreDePaieOld1> livredepaieList);
+	public BulletinPaieDTO generateLivreDePaie(Pageable pageable, Long idPeriode, List<LivreDePaie> livredepaieList);
 	
 //	public BulletinPaieDTO generateBulletinDePaie(List<LivreDePaie> monlivre);
 //	public List<BulletinPaie>   genererMois1Personnel(Long idPeriode,Long idPersonnel);

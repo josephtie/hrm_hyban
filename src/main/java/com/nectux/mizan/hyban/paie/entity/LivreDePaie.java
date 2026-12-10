@@ -625,7 +625,7 @@ public class LivreDePaie {
 
         BigDecimal itsBrut = calculerITS(
                 brutImposable,
-                true
+                false
         );
 
         BigDecimal itsNet = itsBrut

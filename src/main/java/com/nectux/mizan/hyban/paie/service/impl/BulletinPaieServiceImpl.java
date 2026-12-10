@@ -77,7 +77,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 
     @PersistenceContext private EntityManager entityManager;
 
-    List<LivreDePaieOld1> livredepaieList=null;
+    List<LivreDePaie> livredepaieList=null;
     List<LivreDePaieSpeciale> livreDePaieSpeciales=null;
     List<LivreDePaieV2> livredepaieListV2=null;
     List<BulletinPaie> bulletinpaieList;
@@ -406,7 +406,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
         return bulletinPaie;
     }
 
-    private void persistGeneratedBulletins(Long idPeriode, List<LivreDePaieOld1> livreRows) {
+    private void persistGeneratedBulletins(Long idPeriode, List<LivreDePaie> livreRows) {
         if (idPeriode == null || livreRows == null || livreRows.isEmpty()) {
             return;
         }
@@ -417,7 +417,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
         }
 
         List<BulletinPaie> bullList = new ArrayList<BulletinPaie>();
-        for (LivreDePaieOld1 livre : livreRows) {
+        for (LivreDePaie livre : livreRows) {
             if (livre == null || livre.getBullpaie() == null || livre.getPeriodePaie() == null) {
                 continue;
             }
@@ -443,7 +443,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
      * Persiste les bulletins générés en ne remplaçant QUE ceux des personnels
      * présents dans livreRows (les autres bulletins de la période sont conservés).
      */
-    private void persistGeneratedBulletinsSelection(Long idPeriode, List<LivreDePaieOld1> livreRows) {
+    private void persistGeneratedBulletinsSelection(Long idPeriode, List<LivreDePaie> livreRows) {
         if (idPeriode == null || livreRows == null || livreRows.isEmpty()) {
             return;
         }
@@ -455,7 +455,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 
         List<BulletinPaie> bullList = new ArrayList<BulletinPaie>();
         Set<Long> personnelIds = new HashSet<Long>();
-        for (LivreDePaieOld1 livre : livreRows) {
+        for (LivreDePaie livre : livreRows) {
             if (livre == null || livre.getBullpaie() == null || livre.getPeriodePaie() == null) {
                 continue;
             }
@@ -858,7 +858,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
         StringBuilder sb = new StringBuilder();
         BulletinPaieDTO bulletinPaiedto = new BulletinPaieDTO();
         LivreDePaieDTO livreDEPaieList = new LivreDePaieDTO();
-        livredepaieList = new ArrayList<LivreDePaieOld1>();
+        livredepaieList = new ArrayList<LivreDePaie>();
         bulletinpaieList = new ArrayList<BulletinPaie>();
         PeriodePaie periodePaieActif = new PeriodePaie(); PeriodePaie periodePaiefind= new PeriodePaie();
         Personnel personnel = new Personnel();
@@ -948,8 +948,8 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 
 				/* LivreDePaie livrePaiecalY = new LivreDePaie();
 				 livrePaiecalY =calculbullFirst(ctratpersonnellz, periodePaieActif,op);*/
-            LivreDePaieOld1 livrePaiecalR = new LivreDePaieOld1();
-            LivreDePaieOld1 livrePaiecal = null;  LivreDePaieOld1 livrePaiecalNow = null;
+            LivreDePaie livrePaiecalR = new LivreDePaie();
+            LivreDePaie livrePaiecal = null;  LivreDePaie livrePaiecalNow = null;
 
             //		 livrePaiecal = new LivreDePaie(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), ctratpersonnellz.getPersonnel().getNombrePart(), op, ctratpersonnellz.getCategorie().getSalaireDeBase(),500BigDecimal.ZERO, ctratpersonnellz.getIndemniteLogement(),BigDecimal.ZERO, BigDecimal.ZERO,ctratpersonnellz,null,periodePaieActif);
             List<PrimePersonnel> listIndemniteBrut=new ArrayList<PrimePersonnel>();
@@ -1006,12 +1006,12 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
                 Float nbpart=calculNbrepart(person.getNombrEnfant(),person);
 
 
-                livrePaiecalR = new LivreDePaieOld1(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(),nbpart , op, ctratpersonnellz.getCategorie().getSalaireDeBase(),ctratpersonnellz.getSursalaire(), ctratpersonnellz.getIndemniteLogement(),BigDecimal.ZERO, BigDecimal.ZERO,ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+                livrePaiecalR = new LivreDePaie(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(),nbpart , op, ctratpersonnellz.getCategorie().getSalaireDeBase(),ctratpersonnellz.getSursalaire(), ctratpersonnellz.getIndemniteLogement(),BigDecimal.ZERO, BigDecimal.ZERO,ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
 
                 if ( tpeff==null){
-                    livrePaiecalR = new LivreDePaieOld1(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), nbpart ,op, ctratpersonnellz.getCategorie().getSalaireDeBase(),ctratpersonnellz.getSursalaire(), ctratpersonnellz.getIndemniteLogement(),somavsAcpte, somalios,ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+                    livrePaiecalR = new LivreDePaie(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), nbpart ,op, ctratpersonnellz.getCategorie().getSalaireDeBase(),ctratpersonnellz.getSursalaire(), ctratpersonnellz.getIndemniteLogement(),somavsAcpte, somalios,ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
                 }else{
-                    livrePaiecalR = new LivreDePaieOld1(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(),nbpart, op, ctratpersonnellz.getCategorie().getSalaireDeBase(),ctratpersonnellz.getSursalaire(), ctratpersonnellz.getIndemniteLogement(),somavsAcpte, somalios,ctratpersonnellz,tpeff,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+                    livrePaiecalR = new LivreDePaie(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(),nbpart, op, ctratpersonnellz.getCategorie().getSalaireDeBase(),ctratpersonnellz.getSursalaire(), ctratpersonnellz.getIndemniteLogement(),somavsAcpte, somalios,ctratpersonnellz,tpeff,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
                 }
 
             }else{
@@ -1026,10 +1026,10 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
                 List<BulletinPaie> monbull=bulletinPaieRepository.findTop1ByContratPersonnelOrderByIdDesc(ctratpersonnellz);
                 if(monbull.size()==0){} else{
                     if ( tpeff==null){
-                        livrePaiecalR = new LivreDePaieOld1(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), nbpart1, op, ctratpersonnellz.getCategorie().getSalaireDeBase(),ctratpersonnellz.getSursalaire(), ctratpersonnellz.getIndemniteLogement(),somavsAcpte, somalios,ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+                        livrePaiecalR = new LivreDePaie(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), nbpart1, op, ctratpersonnellz.getCategorie().getSalaireDeBase(),ctratpersonnellz.getSursalaire(), ctratpersonnellz.getIndemniteLogement(),somavsAcpte, somalios,ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
                     }else{
 
-                        livrePaiecalR = new LivreDePaieOld1(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(),  nbpart1, op, ctratpersonnellz.getCategorie().getSalaireDeBase(),ctratpersonnellz.getSursalaire(), ctratpersonnellz.getIndemniteLogement(),somavsAcpte, somalios,ctratpersonnellz,tpeff,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+                        livrePaiecalR = new LivreDePaie(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(),  nbpart1, op, ctratpersonnellz.getCategorie().getSalaireDeBase(),ctratpersonnellz.getSursalaire(), ctratpersonnellz.getIndemniteLogement(),somavsAcpte, somalios,ctratpersonnellz,tpeff,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
 
                     }
 
@@ -1041,6 +1041,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
             livrePaiecalR.setContratPersonnel(ctratpersonnellz);
             livrePaiecalR.setJourTravail(livrePaiecalR.getJourTravail());
             livrePaiecalR.setTemptravail(livrePaiecalR.getTemptravail());
+            livrePaiecalR.setIs(livrePaiecalR.getIs());
             detailsbull.setNombrePart(livrePaiecalR.getNombrePart());
             logger.info("########################################### BULLETIN EXISTANT NBRE PART ###########################"+detailsbull.getNombrePart());
             detailsbull.setAnciennete(livrePaiecalR.getAnciennete());
@@ -1144,6 +1145,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
             detailsbull.setJourTravail(livrePaiecalR.getJourTravail());
             detailsbull.setTemptravail(livrePaiecalR.getTemptravail());
             detailsbull.setFpc(livrePaiecalR.getFpc());
+            detailsbull.setImpotSalaire(livrePaiecalR.getIs());
             detailsbull.setFpcregul(livrePaiecalR.getFpcregul());
             detailsbull.setPrestationFamiliale(livrePaiecalR.getPrestationFamiliale());
             detailsbull.setAccidentTravail(livrePaiecalR.getAccidentTravail());
@@ -1179,9 +1181,9 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 		        livreDEPaieList.setResult("error");
 		        livreDEPaieList.setTotal(livredepaieList.size());
 		}*/
-        int start = (int) pageable.getOffset();Page<LivreDePaieOld1> pageImpianto=null;
+        int start = (int) pageable.getOffset();Page<LivreDePaie> pageImpianto=null;
         int end = (start + (int) pageable.getPageSize()) > livredepaieList.size() ? livredepaieList.size() : (start + pageable.getPageSize());
-        pageImpianto=new PageImpl<LivreDePaieOld1>(livredepaieList.subList(start, end), pageable,livredepaieList.size());
+        pageImpianto=new PageImpl<LivreDePaie>(livredepaieList.subList(start, end), pageable,livredepaieList.size());
         //pageImpianto = new PageImpl<ContratPersonnel>(myList2);
 
         livreDEPaieList.setRows(pageImpianto.getContent());
@@ -1308,7 +1310,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
         //    proportionnel que /calculalenvers : sursalaire += brutCible - brut).
         if (request.getNetCible() != null && request.getNetCible().signum() > 0) {
             for (int i = 0; i < 60; i++) {
-                LivreDePaieOld1 row = (dto.getRows() != null && !dto.getRows().isEmpty())
+                LivreDePaie row = (dto.getRows() != null && !dto.getRows().isEmpty())
                         ? dto.getRows().get(0) : null;
                 BulletinPaie bull = (row != null) ? row.getBullpaie() : null;
                 if (bull == null || bull.getNetapayer() == null
@@ -1365,7 +1367,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
         LivreDePaieDTO livreDEPaieList = new LivreDePaieDTO();
         // ⚠️ Liste LOCALE (pas le champ partagé `this.livredepaieList`) pour éviter
         //    les races entre appels concurrents (pagination, double-clic, etc.).
-        List<LivreDePaieOld1> livredepaieList = new ArrayList<LivreDePaieOld1>();
+        List<LivreDePaie> livredepaieList = new ArrayList<LivreDePaie>();
 
         // 1️⃣ Précharger la période
         PeriodePaie periodePaieActif = periodePaieRepository.findById(idPeriode)
@@ -1476,7 +1478,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
             Long personnelId = person.getId();
             if (contrat == null) continue;
 
-            LivreDePaieOld1 livrePaie = new LivreDePaieOld1();
+            LivreDePaie livrePaie = new LivreDePaie();
 
             // 🔹 Ancienneté
             long anneesAnciennete = ChronoUnit.YEARS.between(
@@ -1607,36 +1609,36 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
             BulletinPaie	 bulletinpaiePrec=new BulletinPaie();
             bulletinpaiePrec=bulletinPaieRepository.findByBulletinAndPersonnelCloture(contrat.getPersonnel().getId(), periodePaieActif.getId()-1L);
 
-            LivreDePaieOld1 livrePaiecalR = new LivreDePaieOld1();
+            LivreDePaie livrePaiecalR = new LivreDePaie();
 
             if(countbull==0){
 
                 Float nbpart=nbPart;
 
-                livrePaiecalR = new LivreDePaieOld1(contrat.getPersonnel().getMatricule(),contrat.getPersonnel().getNom()+" "+contrat.getPersonnel().getPrenom(),nbpart , op, salaireBaseEff,sursalaireEff, contrat.getIndemniteLogement(),BigDecimal.ZERO, BigDecimal.ZERO,contrat,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+                livrePaiecalR = new LivreDePaie(contrat.getPersonnel().getMatricule(),contrat.getPersonnel().getNom()+" "+contrat.getPersonnel().getPrenom(),nbpart , op, salaireBaseEff,sursalaireEff, contrat.getIndemniteLogement(),BigDecimal.ZERO, BigDecimal.ZERO,contrat,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
 
                 if ( tpeff==null){
-                    livrePaiecalR = new LivreDePaieOld1(contrat.getPersonnel().getMatricule(),contrat.getPersonnel().getNom()+" "+contrat.getPersonnel().getPrenom(), nbpart ,op, salaireBaseEff,sursalaireEff, contrat.getIndemniteLogement(),somAvance, somPretAlios,contrat,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+                    livrePaiecalR = new LivreDePaie(contrat.getPersonnel().getMatricule(),contrat.getPersonnel().getNom()+" "+contrat.getPersonnel().getPrenom(), nbpart ,op, salaireBaseEff,sursalaireEff, contrat.getIndemniteLogement(),somAvance, somPretAlios,contrat,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
                 }else{
-                    livrePaiecalR = new LivreDePaieOld1(contrat.getPersonnel().getMatricule(),contrat.getPersonnel().getNom()+" "+contrat.getPersonnel().getPrenom(),nbpart, op, salaireBaseEff,sursalaireEff, contrat.getIndemniteLogement(),somAvance, somPretAlios,contrat,tpeff,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+                    livrePaiecalR = new LivreDePaie(contrat.getPersonnel().getMatricule(),contrat.getPersonnel().getNom()+" "+contrat.getPersonnel().getPrenom(),nbpart, op, salaireBaseEff,sursalaireEff, contrat.getIndemniteLogement(),somAvance, somPretAlios,contrat,tpeff,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
                 }
 
             }else{
 
-                System.out.println("########################################### DATE D'ARRIVEE ###########################"+contrat.getPersonnel().getDateArrivee());
-                int op1=(int) anneesAnciennete;
-                System.out.println("########################################### Anciennete ###########################"+op1);
-                System.out.println("########################################### Personnel ###########################"+person.toString());
-                Float nbpart1=nbPart;
-                System.out.println("########################################### Personnel nbre de part  ########################### "+nbpart1);
+//                person  System.out.println("########################################### DATE D'ARRIVEE ###########################"+contrat.getPersonnel().getDateArrivee());
+               int op1=(int) anneesAnciennete;
+//                System.out.println("########################################### Anciennete ###########################"+op1);
+//                System.out.println("########################################### Personnel ###########################"+person.toString());
+               Float nbpart1=nbPart;
+//                System.out.println("########################################### Personnel nbre de part  ########################### "+nbpart1);
 
                 List<BulletinPaie> monbull=bulletinPaieRepository.findTop1ByContratPersonnelOrderByIdDesc(contrat);
-                if(monbull.size()==0){} else{
+                if(monbull.isEmpty()){} else{
                     if ( tpeff==null){
-                        livrePaiecalR = new LivreDePaieOld1(contrat.getPersonnel().getMatricule(),contrat.getPersonnel().getNom()+" "+contrat.getPersonnel().getPrenom(), nbpart1, op, salaireBaseEff,sursalaireEff, contrat.getIndemniteLogement(),somAvance, somPretAlios,contrat,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+                        livrePaiecalR = new LivreDePaie(contrat.getPersonnel().getMatricule(),contrat.getPersonnel().getNom()+" "+contrat.getPersonnel().getPrenom(), nbpart1, op, salaireBaseEff,sursalaireEff, contrat.getIndemniteLogement(),somAvance, somPretAlios,contrat,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
                     }else{
 
-                        livrePaiecalR = new LivreDePaieOld1(contrat.getPersonnel().getMatricule(),contrat.getPersonnel().getNom()+" "+contrat.getPersonnel().getPrenom(),  nbpart1, op, salaireBaseEff,sursalaireEff, contrat.getIndemniteLogement(),somAvance, somPretAlios,contrat,tpeff,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+                        livrePaiecalR = new LivreDePaie(contrat.getPersonnel().getMatricule(),contrat.getPersonnel().getNom()+" "+contrat.getPersonnel().getPrenom(),  nbpart1, op, salaireBaseEff,sursalaireEff, contrat.getIndemniteLogement(),somAvance, somPretAlios,contrat,tpeff,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
 
                     }
 
@@ -1820,7 +1822,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
         // 8️⃣ Pagination
         int start = (int) pageable.getOffset();
         int end = Math.min(start + pageable.getPageSize(), livredepaieList.size());
-        Page<LivreDePaieOld1> pageResult = new PageImpl<>(livredepaieList.subList(start, end), pageable, livredepaieList.size());
+        Page<LivreDePaie> pageResult = new PageImpl<>(livredepaieList.subList(start, end), pageable, livredepaieList.size());
 
         livreDEPaieList.setRows(pageResult.getContent());
         livreDEPaieList.setTotal(pageResult.getTotalElements());
@@ -2630,7 +2632,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
     }
 
     //@SuppressWarnings("null")
-    public LivreDePaieOld1 calculbullFirst(ContratPersonnel ctratpersonnellz, PeriodePaie periodePaieActif, int anc){
+    public LivreDePaie calculbullFirst(ContratPersonnel ctratpersonnellz, PeriodePaie periodePaieActif, int anc){
         List<PrimePersonnel> listIndemniteBrut=new ArrayList<PrimePersonnel>();
         List<PrimePersonnel> listIndemniteNonBrut=new ArrayList<PrimePersonnel>();
         List<PrimePersonnel> listRetenueMutuelle=new ArrayList<PrimePersonnel>();
@@ -2669,7 +2671,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 
         }
 
-        LivreDePaieOld1 livrePaiecalpm = new LivreDePaieOld1(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), ctratpersonnellz.getPersonnel().getNombrePart(), anc, ctratpersonnellz.getCategorie().getSalaireDeBase(),BigDecimal.valueOf(5000), ctratpersonnellz.getIndemniteLogement(),BigDecimal.ZERO, BigDecimal.ZERO,ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+        LivreDePaie livrePaiecalpm = new LivreDePaie(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), ctratpersonnellz.getPersonnel().getNombrePart(), anc, ctratpersonnellz.getCategorie().getSalaireDeBase(),BigDecimal.valueOf(5000), ctratpersonnellz.getIndemniteLogement(),BigDecimal.ZERO, BigDecimal.ZERO,ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
         try {
 
             while (livrePaiecalpm.getNetPayer()!=ctratpersonnellz.getNetAPayer()) {
@@ -2677,7 +2679,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
                 nouvMontantBrutImp=ctratpersonnellz.getNetAPayer().multiply(livrePaiecalpm.getBrutImposable()).divide(livrePaiecalpm.getNetPayer());
                 nouvDiff=nouvMontantBrutImp.subtract(livrePaiecalpm.getBrutImposable());
                 nouvSursal=nouvDiff.add(livrePaiecalpm.getSursalaire());
-                livrePaiecalpm = new LivreDePaieOld1(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), ctratpersonnellz.getPersonnel().getNombrePart(), anc, ctratpersonnellz.getCategorie().getSalaireDeBase(),nouvSursal, ctratpersonnellz.getIndemniteLogement(), BigDecimal.ZERO, BigDecimal.ZERO,ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+                livrePaiecalpm = new LivreDePaie(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), ctratpersonnellz.getPersonnel().getNombrePart(), anc, ctratpersonnellz.getCategorie().getSalaireDeBase(),nouvSursal, ctratpersonnellz.getIndemniteLogement(), BigDecimal.ZERO, BigDecimal.ZERO,ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
                 //	 logger.info("*********************SECOND BULLETIN********************############## SECOND BULLETIN #############-----------"+livrePaiecal.toString());
             }
 
@@ -2846,7 +2848,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
     }
 
     @Override
-    public BulletinPaieDTO generateLivreDePaie(Pageable pageable, Long idPeriode, List<LivreDePaieOld1> livredepaieList) {
+    public BulletinPaieDTO generateLivreDePaie(Pageable pageable, Long idPeriode, List<LivreDePaie> livredepaieList) {
         BulletinPaieDTO bulletinDTO = new BulletinPaieDTO();
         List<BulletinPaie> bullList = new ArrayList<BulletinPaie>();
 
@@ -2867,7 +2869,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
         }
 
         if (livredepaieList != null) {
-            for (LivreDePaieOld1 livre : livredepaieList) {
+            for (LivreDePaie livre : livredepaieList) {
                 if (livre == null || livre.getBullpaie() == null || livre.getPeriodePaie() == null) {
                     continue;
                 }
