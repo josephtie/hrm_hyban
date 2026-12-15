@@ -272,7 +272,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
                 imprimBulletinPaieIS.setLibelle("IMPOTS/SALAIRE LOCAL");
                 //imprimBulletinPaieCn.setTaux(1.2D);
                 //imprimBulletinPaieCn.setBase(bulletin.getBrutImposable());
-                imprimBulletinPaieIS.setRetenuePatron(bulletin.getIts());
+                imprimBulletinPaieIS.setRetenuePatron(bulletin.getIsPatronal());
                 listImprimBulletinPaie.add(imprimBulletinPaieIS);
 
                 ImprimBulletinPaie imprimBulletinPaieCMUPATR = new ImprimBulletinPaie();
@@ -1676,6 +1676,8 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
             detailsBull.setBrutImposable(livrePaiecalR.getBrutImposable());
             detailsBull.setBasecnps(livrePaiecalR.getBasecnps());
             detailsBull.setIts(livrePaiecalR.getIts());
+            detailsBull.setIsPatronal(livrePaiecalR.getIs());
+            detailsBull.setImpotSalaire(livrePaiecalR.getIs());
             detailsBull.setCn(livrePaiecalR.getCn());
             detailsBull.setIgr(livrePaiecalR.getIgr());
             detailsBull.setTotalretenuefiscal(livrePaiecalR.getTotalRetenueFiscale());

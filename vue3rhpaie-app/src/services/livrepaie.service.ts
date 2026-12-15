@@ -285,21 +285,32 @@ class LivrePaieService {
   /**
    * Génère et enregistre les bulletins de paie pour la période demandée.
    * Si idPeriode est omis, la période active est utilisée côté backend.
-   * Endpoint : POST /api/paie/bulletin/saveBullPersonnel
+   * Endpoint : GET /api/paie/bulletin/savebullPersonnel (BulletinPaieController)
+   *
+   * La génération est synchrone et peut durer ~20 min : timeout axios étendu
+   * à 20 minutes. limit=100000 pour récupérer toutes les lignes en une requête
+   * (chaque appel relance le calcul, une pagination est impossible).
    */
-  async generateBulletins(idPeriode?: number, opts?: { limit?: number; pageIndex?: number }): Promise<ApiResponse<any>> {
+  async generateBulletins(idPeriode?: number): Promise<ApiResponse<any>> {
     try {
-      // Génération longue (calculs sur 1000+ personnels) → timeout étendu à 10 minutes
-      // limit=0 → backend renvoie toutes les lignes sans pagination (mode scroll)
-      const res = await this.api.post(
-        '/paie/bulletin/saveBullPersonnel',
-        {
-          idPeriode: idPeriode ?? null,
-          limit: opts?.limit ?? 0,
-          offset: opts?.pageIndex ?? 0
+      // L'endpoint GET exige idPeriode : on résout la période active si absent
+      let resolvedId = idPeriode
+      if (resolvedId == null) {
+        const active = await this.getPeriodeActive()
+        resolvedId = active.data?.id ?? undefined
+      }
+      if (resolvedId == null) {
+        return { success: false, data: null, message: 'Aucune période de paie active trouvée' }
+      }
+
+      const res = await this.api.get('/paie/bulletin/savebullPersonnel', {
+        params: {
+          id: resolvedId,
+          limit: 100000,
+          offset: 0
         },
-        { timeout: 600_000 }
-      )
+        timeout: 1_200_000
+      })
       const dto = res.data || {}
       const ok = dto?.result !== 'echec' && dto?.result !== 'error'
       return {
@@ -316,88 +327,6 @@ class LivrePaieService {
         success: false,
         data: null,
         message: e?.response?.data?.message || e?.message || 'Erreur de génération'
-      }
-    }
-  }
-
-  /**
-   * Lance la génération des bulletins en arrière-plan (évite les timeouts HTTP
-   * quand le calcul dépasse ~10-20 min). Retourne un jobId à poller.
-   * Endpoint : POST /api/paie/bulletin/saveBullPersonnel-async
-   */
-  async startBulletinGeneration(idPeriode?: number): Promise<ApiResponse<{ jobId: string } | null>> {
-    try {
-      const res = await this.api.post('/paie/bulletin/saveBullPersonnel-async', {
-        idPeriode: idPeriode ?? null
-      })
-      const dto = res.data || {}
-      return {
-        success: !!dto.jobId,
-        data: { jobId: dto.jobId },
-        message: dto.jobId ? 'Génération lancée' : 'Impossible de lancer la génération'
-      }
-    } catch (e: any) {
-      console.error('Erreur lancement génération async:', e)
-      return {
-        success: false,
-        data: null,
-        message: e?.response?.data?.message || e?.message || 'Erreur de lancement de la génération'
-      }
-    }
-  }
-
-  /**
-   * Statut d'un job de génération async.
-   * Endpoint : GET /api/paie/bulletin/generation-status/{jobId}
-   */
-  async getBulletinGenerationStatus(jobId: string): Promise<ApiResponse<{
-    status: 'RUNNING' | 'SUCCESS' | 'ERROR'
-    result?: any
-    error?: string
-  } | null>> {
-    try {
-      const res = await this.api.get(`/paie/bulletin/generation-status/${jobId}`)
-      const dto = res.data || {}
-      return { success: true, data: dto }
-    } catch (e: any) {
-      console.error('Erreur statut génération:', e)
-      return {
-        success: false,
-        data: null,
-        message: e?.response?.data?.message || e?.message || 'Erreur de récupération du statut'
-      }
-    }
-  }
-
-  /**
-   * Récupère une page du résultat d'un job de génération async.
-   * Les lignes sont renvoyées par blocs pour éviter une réponse JSON géante.
-   * Endpoint : GET /api/paie/bulletin/generation-result/{jobId}
-   */
-  async getBulletinGenerationResult(
-    jobId: string,
-    offset: number = 0,
-    limit: number = 500
-  ): Promise<ApiResponse<{
-    result: string
-    status?: string
-    rows?: any[]
-    total?: number
-    count?: number
-    done?: boolean
-  } | null>> {
-    try {
-      const res = await this.api.get(`/paie/bulletin/generation-result/${jobId}`, {
-        params: { offset, limit }
-      })
-      const dto = res.data || {}
-      return { success: true, data: dto }
-    } catch (e: any) {
-      console.error('Erreur récupération résultat génération:', e)
-      return {
-        success: false,
-        data: null,
-        message: e?.response?.data?.message || e?.message || 'Erreur de récupération du résultat'
       }
     }
   }
