@@ -11,6 +11,7 @@ import com.nectux.mizan.hyban.paie.service.BulletinPaieService;
 //import com.nectux.mizan.hyban.paie.service.CarboneService;
 //import com.nectux.mizan.hyban.paie.service.JasperReportService;
 import com.nectux.mizan.hyban.paie.service.CarboneService;
+import com.nectux.mizan.hyban.paie.service.GenerationJobService;
 import com.nectux.mizan.hyban.paie.service.PretService;
 import com.nectux.mizan.hyban.parametrages.entity.*;
 import com.nectux.mizan.hyban.parametrages.repository.PlanningCongeRepository;
@@ -101,6 +102,7 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
 //	@Autowired private JasperReportService jasperReportService;
 	//	@Autowired private  ICarboneServices carboneServices;
 	@Autowired private ResourceLoader resourceLoader;
+	@Autowired private GenerationJobService generationJobService;
 	//@Autowired private CarboneService carboneService;
     @Autowired private PretService pretService;
 	@Autowired	private ObjectMapper objectMapper;
@@ -118,6 +120,123 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
 
 	public BulletinPaieController(ResourceLoader resourceLoader) {
 		this.resourceLoader = resourceLoader;
+	}
+
+	/**
+	 * Lance la génération des bulletins de paie en arrière-plan.
+	 * Retourne immédiatement un jobId à poller via /generation-status/{jobId}.
+	 * Le calcul peut durer ~20 min : le frontend poll le statut puis récupère
+	 * les lignes par pages via /generation-result/{jobId}.
+	 *
+	 * REST Endpoint : POST /api/paie/bulletin/saveBullPersonnel-async
+	 * Body JSON : { "idPeriode": 1 }   // optionnel
+	 */
+	@PostMapping(value = "/saveBullPersonnel-async")
+	@ResponseBody
+	public ResponseEntity<GenerationJobResponse> saveBullPersonnelAsync(@RequestBody(required = false) GenerationRequest request) {
+		try {
+			Long idPeriode = (request != null) ? request.getIdPeriode() : null;
+
+			if (idPeriode == null) {
+				PeriodePaie active = periodePaieService.findPeriodeactive();
+				if (active == null) {
+					return ResponseEntity.badRequest().build();
+				}
+				idPeriode = active.getId();
+			}
+
+			logger.info(">>> Lancement génération async bulletins pour période id={}", idPeriode);
+			GenerationJobService.GenerationJob job = generationJobService.startGeneration(idPeriode);
+
+			GenerationJobResponse resp = new GenerationJobResponse();
+			resp.setJobId(job.getJobId());
+			resp.setStatus(job.getStatus().name());
+			return ResponseEntity.ok(resp);
+		} catch (Exception e) {
+			logger.error("Erreur lors du lancement async de la génération des bulletins", e);
+			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+		}
+	}
+
+	/**
+	 * Statut d'un job de génération async (réponse légère, sans les lignes).
+	 *
+	 * REST Endpoint : GET /api/paie/bulletin/generation-status/{jobId}
+	 */
+	@GetMapping(value = "/generation-status/{jobId}")
+	@ResponseBody
+	public ResponseEntity<GenerationJobResponse> generationStatus(@PathVariable String jobId) {
+		GenerationJobService.GenerationJob job = generationJobService.findJob(jobId);
+		if (job == null) {
+			return ResponseEntity.notFound().build();
+		}
+
+		GenerationJobResponse resp = new GenerationJobResponse();
+		resp.setJobId(job.getJobId());
+		resp.setStatus(job.getStatus().name());
+		resp.setError(job.getError());
+		return ResponseEntity.ok(resp);
+	}
+
+	/**
+	 * Résultat paginé d'un job de génération async.
+	 * Les lignes sont des entités volumineuses : on les renvoie par blocs
+	 * pour éviter une réponse JSON géante qui dépasserait les timeouts.
+	 *
+	 * REST Endpoint : GET /api/paie/bulletin/generation-result/{jobId}?offset=0&limit=500
+	 */
+	@GetMapping(value = "/generation-result/{jobId}")
+	@ResponseBody
+	public ResponseEntity<Map<String, Object>> generationResult(
+			@PathVariable String jobId,
+			@RequestParam(defaultValue = "0") int offset,
+			@RequestParam(defaultValue = "500") int limit) {
+		GenerationJobService.GenerationJob job = generationJobService.findJob(jobId);
+		if (job == null) {
+			return ResponseEntity.notFound().build();
+		}
+		if (job.getStatus() != GenerationJobService.Status.SUCCESS || job.getResult() == null) {
+			Map<String, Object> pending = new HashMap<>();
+			pending.put("result", "en_cours");
+			pending.put("status", job.getStatus().name());
+			return ResponseEntity.ok(pending);
+		}
+
+		List<LivreDePaie> rows = job.getResult().getRows() != null
+				? job.getResult().getRows() : Collections.emptyList();
+		int from = Math.min(Math.max(offset, 0), rows.size());
+		int to = Math.min(from + Math.max(limit, 1), rows.size());
+
+		Map<String, Object> resp = new HashMap<>();
+		resp.put("result", "success");
+		resp.put("rows", rows.subList(from, to));
+		resp.put("total", rows.size());
+		resp.put("offset", from);
+		resp.put("count", to - from);
+		resp.put("done", to >= rows.size());
+		return ResponseEntity.ok(resp);
+	}
+
+	/** Réponse des endpoints async : jobId + statut + erreur optionnelle. */
+	public static class GenerationJobResponse {
+		private String jobId;
+		private String status;
+		private String error;
+
+		public String getJobId() { return jobId; }
+		public void setJobId(String jobId) { this.jobId = jobId; }
+		public String getStatus() { return status; }
+		public void setStatus(String status) { this.status = status; }
+		public String getError() { return error; }
+		public void setError(String error) { this.error = error; }
+	}
+
+	/** Payload JSON pour le lancement async de la génération. */
+	public static class GenerationRequest {
+		private Long idPeriode;
+
+		public Long getIdPeriode() { return idPeriode; }
+		public void setIdPeriode(Long idPeriode) { this.idPeriode = idPeriode; }
 	}
 
 	@ResponseStatus(HttpStatus.OK)

@@ -2193,7 +2193,9 @@ const applyLivreDto = (dto: any): boolean => {
 }
 
 // Charge toutes les lignes du Livre de Paie depuis le backend.
-// Appel synchrone long (~20 min) : le service applique un timeout axios de 20 min.
+// La génération (~20 min) est lancée en arrière-plan : le frontend poll le
+// statut du job puis récupère les lignes par pages. Le modal reste ouvert
+// avec le loader jusqu'à ce que les données soient réellement arrivées.
 const loadLivrePaiePage = async () => {
   generating.value = true
   const loading = ElLoading.service({
@@ -2202,14 +2204,19 @@ const loadLivrePaiePage = async () => {
     background: 'rgba(0, 0, 0, 0.7)'
   })
   try {
-    const res = await livrePaieService.generateBulletins(currentPeriode.value?.id)
-
-    if (!res.success) {
-      ElMessage.error(res.message || 'Erreur lors du chargement du livre de paie')
+    const start = await livrePaieService.startBulletinGeneration(currentPeriode.value?.id)
+    if (!start.success || !start.data?.jobId) {
+      ElMessage.error(start.message || 'Impossible de lancer la génération')
       return false
     }
 
-    return applyLivreDto(res.data)
+    const jobId = await pollGenerationJob(start.data.jobId)
+    if (!jobId) return false
+
+    const dto = await fetchAllGenerationRows(jobId, loading)
+    if (!dto) return false
+
+    return applyLivreDto(dto)
   } catch (e: any) {
     console.error('loadLivrePaiePage error', e)
     ElMessage.error(e?.message || 'Erreur lors du chargement du livre de paie')
@@ -2314,6 +2321,73 @@ const handleBulletinsPageChange = (page: number) => {
 const searchBulletins = () => {
   bulletinsCurrentPage.value = 1
   loadBulletinsPage()
+}
+
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+
+// Poll le statut d'un job de génération async jusqu'à SUCCESS/ERROR.
+// Retourne le jobId quand SUCCESS (les lignes sont ensuite chargées par pages
+// via fetchAllGenerationRows pour éviter une réponse JSON géante).
+// Le calcul peut durer ~20 min : deadline large (45 min), intervalle 5s.
+const pollGenerationJob = async (jobId: string): Promise<string | null> => {
+  const deadline = Date.now() + 45 * 60 * 1000
+  try {
+    while (Date.now() < deadline) {
+      await sleep(5000)
+      const res = await livrePaieService.getBulletinGenerationStatus(jobId)
+      if (!res.success || !res.data) {
+        ElMessage.error(res.message || 'Erreur de suivi de la génération')
+        return null
+      }
+      if (res.data.status === 'SUCCESS') {
+        return jobId
+      }
+      if (res.data.status === 'ERROR') {
+        ElMessage.error(res.data.error || 'La génération a échoué côté serveur')
+        return null
+      }
+    }
+    ElMessage.error('Délai de génération dépassé (45 min). Vérifiez le serveur.')
+    return null
+  } catch (e: any) {
+    console.error('pollGenerationJob error', e)
+    ElMessage.error(e?.message || 'Erreur pendant le suivi de la génération')
+    return null
+  }
+}
+
+// Charge toutes les lignes du résultat d'un job terminé, par pages de 500.
+const fetchAllGenerationRows = async (jobId: string, loading: any): Promise<any | null> => {
+  if (loading) loading.text = 'Chargement des lignes générées...'
+  try {
+    const allRows: any[] = []
+    let offset = 0
+    const pageSize = 500
+    // Garde-fou : 200 pages max (~100 000 lignes)
+    for (let i = 0; i < 200; i++) {
+      const res = await livrePaieService.getBulletinGenerationResult(jobId, offset, pageSize)
+      if (!res.success || !res.data) {
+        ElMessage.error(res.message || 'Erreur de récupération des lignes générées')
+        return null
+      }
+      if (res.data.result !== 'success') {
+        ElMessage.error('Le résultat de la génération n\'est pas encore disponible')
+        return null
+      }
+      const rows = Array.isArray(res.data.rows) ? res.data.rows : []
+      allRows.push(...rows)
+      offset += rows.length
+      if (res.data.done || rows.length === 0 || offset >= Number(res.data.total ?? 0)) {
+        return { rows: allRows, total: Number(res.data.total ?? allRows.length) }
+      }
+    }
+    ElMessage.error('Résultat de génération trop volumineux')
+    return null
+  } catch (e: any) {
+    console.error('fetchAllGenerationRows error', e)
+    ElMessage.error(e?.message || 'Erreur de récupération des lignes générées')
+    return null
+  }
 }
 
 const generateBulletins = async () => {
