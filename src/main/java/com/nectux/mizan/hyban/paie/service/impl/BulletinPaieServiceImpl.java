@@ -35,6 +35,7 @@ import com.nectux.mizan.hyban.personnel.entity.Personnel;
 import com.nectux.mizan.hyban.personnel.repository.ContratPersonnelRepository;
 import com.nectux.mizan.hyban.personnel.repository.PersonnelRepository;
 //import com.nectux.mizan.hyban.utils.GenericSpecifications;
+import com.nectux.mizan.hyban.utils.Erreur;
 import com.nectux.mizan.hyban.utils.PrintLs;
 import com.nectux.mizan.hyban.utils.ProvisionConge;
 import org.apache.logging.log4j.LogManager;
@@ -1368,7 +1369,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
         // ⚠️ Liste LOCALE (pas le champ partagé `this.livredepaieList`) pour éviter
         //    les races entre appels concurrents (pagination, double-clic, etc.).
         List<LivreDePaie> livredepaieList = new ArrayList<LivreDePaie>();
-
+        List<Erreur> erreurs = new ArrayList<>();
         // 1️⃣ Précharger la période
         PeriodePaie periodePaieActif = periodePaieRepository.findById(idPeriode)
                 .orElseThrow(() -> new EntityNotFoundException("PériodePaie not found: " + idPeriode));
@@ -1471,15 +1472,38 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
                 .collect(Collectors.toMap(p -> p.getContratPersonnel().getId(), p -> p));
 
 
-        // 7️⃣ Traiter chaque personnel
-        for (ContratPersonnel contrat : lescontrats) {
+        // 7️⃣ Traitement de chaque contrat
+        int total = lescontrats.size();
+
+        for (int i = 0; i < total; i++) {
+            ContratPersonnel contrat = lescontrats.get(i);
+            if (contrat == null || contrat.getPersonnel() == null) {
+                Erreur derrrer=new Erreur();derrrer.setCode(Integer.parseInt("Ligne " + (i + 1)));derrrer.setMessage(" : contrat ou personnel absent");
+                erreurs.add(derrrer);
+                continue;
+            }
 
             Personnel person = contrat.getPersonnel();
             Long personnelId = person.getId();
-            if (contrat == null) continue;
+            String etape = "initialisation";
 
-            LivreDePaie livrePaie = new LivreDePaie();
+            logger.info("[{}/{}] EN COURS TRT : contrat id={}, {} {} (matricule {})",
+                    i + 1, total, contrat.getId(),
+                    person.getNom(), person.getPrenom(), person.getMatricule());
 
+            if (i + 1 < total) {
+                ContratPersonnel suivant = lescontrats.get(i + 1);
+                if (suivant != null && suivant.getPersonnel() != null) {
+                    Personnel p = suivant.getPersonnel();
+                    logger.info("[{}/{}] PROCHAIN : contrat id={}, {} {} (matricule {})",
+                            i + 2, total, suivant.getId(),
+                            p.getNom(), p.getPrenom(), p.getMatricule());
+                }
+            } else {
+                logger.info("Dernier contrat à traiter.");
+            }
+
+            try {
             // 🔹 Ancienneté
             long anneesAnciennete = ChronoUnit.YEARS.between(
                     contrat.getPersonnel().getDateArrivee().toInstant().atZone(ZoneId.systemDefault()).toLocalDate(),
@@ -1805,13 +1829,23 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
             detailsBull.setContratPersonnel(livrePaiecalR.getContratPersonnel());
             detailsBull.setJourTravail(livrePaiecalR.getJourTravail());
             livrePaiecalR.setBullpaie(detailsBull);
-            livrePaie.setBullpaie(detailsBull);
+            livrePaiecalR.setBullpaie(detailsBull);
             //monechel=echelonnementRepository.findById(monEchelonnment.get(k).getId()).orElseThrow(() -> new EntityNotFoundException("monEchelonnment not found for id " + monEchelonnment.get(finalK1).getId()));
             //monechel.setPaye(true);
             //monechel=echelonnementRepository.save(monechel);
-            livrePaie = livrePaiecalR;
-            livredepaieList.add(livrePaie);
+           // livrePaie = livrePaiecalR;
+            livredepaieList.add(livrePaiecalR);
+        } catch (Exception ex) {
+            Erreur goerreur=new Erreur();
+            String message = String.format("Matricule %s (%s %s, id=%d), étape [%s] : %s",
+                    person.getMatricule(), person.getNom(), person.getPrenom(),
+                    personnelId, etape, ex.toString());
+            goerreur.setMessage(message);
+            goerreur.setCode(200);
+            logger.error(message, ex);
+            erreurs.add(goerreur);
         }
+    }
 
         if (!simulation) {
             if (idsPersonnel == null) {
@@ -1820,7 +1854,12 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
                 persistGeneratedBulletinsSelection(idPeriode, livredepaieList);
             }
         }
-
+        // 8️⃣ Récapitulatif des erreurs
+        if (!erreurs.isEmpty()) {
+            logger.warn("⚠️ {} contrat(s) en erreur sur {} :\n{}",
+                    erreurs.size(), total, String.join("\n", erreurs.toString()));
+        }
+        livreDEPaieList.setErrors(erreurs);
         // 8️⃣ Pagination
         int start = (int) pageable.getOffset();
         int end = Math.min(start + pageable.getPageSize(), livredepaieList.size());
