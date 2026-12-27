@@ -225,7 +225,8 @@ public class BulletinPaieServiceImpl1 implements BulletinPaieService {
 		    	}
 		    	
 		    	BulletinPaie	 bulletinpaiePrec=new BulletinPaie();			     
-			     bulletinpaiePrec=bulletinPaieRepository.findByBulletinAndPersonnelCloture(ctratpersonnellz.getPersonnel().getId(), periodePaieActif.getId()-1L);
+			     bulletinpaiePrec=bulletinPaieRepository.findByBulletinAndPersonnelCloture(ctratpersonnellz.getPersonnel().getId(), periodePaieActif.getId()-1L)
+					 .stream().findFirst().orElse(null);
 			     int countbull=0;
 			     countbull=bulletinPaieRepository.findNbrebulletinTrueCount(ctratpersonnellz.getId());
 			     
@@ -302,7 +303,8 @@ public class BulletinPaieServiceImpl1 implements BulletinPaieService {
 			    	 detailsbull.setTempsOfpresence(livrePaiecalD.getTempspresence());
 			          detailsbull.setMoisOfpresence(livrePaiecalD.getMoisdepresence());
 			     	 BulletinPaie	 bulletinpaiePrecLev2=new BulletinPaie();			     
-			    	 bulletinpaiePrecLev2=bulletinPaieRepository.findByBulletinAndPersonnelCloture(ctratpersonnellz.getPersonnel().getId(), periodePaieActif.getId()-2L);
+			    	 bulletinpaiePrecLev2=bulletinPaieRepository.findByBulletinAndPersonnelCloture(ctratpersonnellz.getPersonnel().getId(), periodePaieActif.getId()-2L)
+						 .stream().findFirst().orElse(null);
 			    	 if(bulletinpaiePrecLev2==null){}
 			    	 else{
 			    		 if(bulletinpaiePrecLev2.getCongeAc()==true){

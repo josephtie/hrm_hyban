@@ -938,8 +938,8 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
                 }
             }
 
-            BulletinPaie	 bulletinpaiePrec=new BulletinPaie();
-            bulletinpaiePrec=bulletinPaieRepository.findByBulletinAndPersonnelCloture(ctratpersonnellz.getPersonnel().getId(), periodePaieActif.getId()-1L);
+            BulletinPaie	 bulletinpaiePrec=bulletinPaieRepository.findByBulletinAndPersonnelCloture(ctratpersonnellz.getPersonnel().getId(), periodePaieActif.getId()-1L)
+                    .stream().findFirst().orElse(null);
             int countbull=0;
             countbull=bulletinPaieRepository.findNbrebulletinTrueCount(ctratpersonnellz.getId());
 
@@ -1065,8 +1065,8 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 
                 detailsbull.setTempsOfpresence(livrePaiecalR.getTempspresence());
                 detailsbull.setMoisOfpresence(livrePaiecalR.getMoisdepresence());
-                BulletinPaie	 bulletinpaiePrecLev2=new BulletinPaie();
-                bulletinpaiePrecLev2=bulletinPaieRepository.findByBulletinAndPersonnelCloture(ctratpersonnellz.getPersonnel().getId(), periodePaieActif.getId()-2L);
+                BulletinPaie	 bulletinpaiePrecLev2=bulletinPaieRepository.findByBulletinAndPersonnelCloture(ctratpersonnellz.getPersonnel().getId(), periodePaieActif.getId()-2L)
+                        .stream().findFirst().orElse(null);
                 if(bulletinpaiePrecLev2==null){
 
                 }
@@ -1636,8 +1636,8 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
             TempEffectif tpeff=tempEffectifParPersonnel.get(person.getId());
 
              etape = "bulletin clôturé N-1";
-            BulletinPaie	 bulletinpaiePrec=new BulletinPaie();
-            bulletinpaiePrec=bulletinPaieRepository.findByBulletinAndPersonnelCloture(contrat.getPersonnel().getId(), periodePaieActif.getId()-1L);
+            BulletinPaie	 bulletinpaiePrec=bulletinPaieRepository.findByBulletinAndPersonnelCloture(contrat.getPersonnel().getId(), periodePaieActif.getId()-1L)
+                    .stream().findFirst().orElse(null);
 
             LivreDePaie livrePaiecalR = new LivreDePaie();
 
@@ -1722,8 +1722,8 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 
                 detailsBull.setTempsOfpresence(livrePaiecalR.getTempspresence());
                 detailsBull.setMoisOfpresence(livrePaiecalR.getMoisdepresence());
-                BulletinPaie	 bulletinpaiePrecLev2=new BulletinPaie();
-                bulletinpaiePrecLev2=bulletinPaieRepository.findByBulletinAndPersonnelCloture(contrat.getPersonnel().getId(), periodePaieActif.getId()-2L);
+                BulletinPaie	 bulletinpaiePrecLev2=bulletinPaieRepository.findByBulletinAndPersonnelCloture(contrat.getPersonnel().getId(), periodePaieActif.getId()-2L)
+                        .stream().findFirst().orElse(null);
                 if(bulletinpaiePrecLev2==null){}
                 else{
                     if(bulletinpaiePrecLev2.getCongeAc()==true){

@@ -86,12 +86,16 @@ public interface BulletinPaieRepository extends JpaRepository<BulletinPaie, Long
 	
 	public List<BulletinPaie>	findByPeriodePaieAnneeIdAndClotureTrueAndContratPersonnelPersonnelId(Long idanne,Long idctat);
 	
-	public final static String find_Bulletin_Ts_Personnel = "select p from BulletinPaie p, ContratPersonnel u  " + 
+	public final static String find_Bulletin_Ts_Personnel = "select p from BulletinPaie p, ContratPersonnel u  " +
             " where p.contratPersonnel.id = u.id " +
-            " and u.personnel.id = :idPers and p.calculer= true and p.cloture= true and p.periodePaie.id = :idperiode";
+            " and u.personnel.id = :idPers and p.calculer= true and p.cloture= true and p.periodePaie.id = :idperiode" +
+            " order by p.id desc";
 
+	// Un personnel peut avoir plusieurs contrats/bulletins sur une même période :
+	// on retourne la liste triée (plus récent d'abord) pour éviter
+	// IncorrectResultSizeDataAccessException côté appelant.
 	@Query(find_Bulletin_Ts_Personnel)
-	public BulletinPaie findByBulletinAndPersonnelCloture(@Param("idPers") Long idPers, @Param("idperiode") Long idperiode);
+	public List<BulletinPaie> findByBulletinAndPersonnelCloture(@Param("idPers") Long idPers, @Param("idperiode") Long idperiode);
 
 
 	
