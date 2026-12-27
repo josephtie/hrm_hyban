@@ -1476,6 +1476,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
         int total = lescontrats.size();
 
         for (int i = 0; i < total; i++) {
+
             ContratPersonnel contrat = lescontrats.get(i);
             if (contrat == null || contrat.getPersonnel() == null) {
                 Erreur derrrer=new Erreur();derrrer.setCode(Integer.parseInt("Ligne " + (i + 1)));derrrer.setMessage(" : contrat ou personnel absent");
@@ -1505,6 +1506,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 
             try {
             // 🔹 Ancienneté
+                etape = "ancienneté";
             long anneesAnciennete = ChronoUnit.YEARS.between(
                     contrat.getPersonnel().getDateArrivee().toInstant().atZone(ZoneId.systemDefault()).toLocalDate(),
                     LocalDate.now()
@@ -1527,6 +1529,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
             }
 
             // 🔹 Nombre de parts
+            etape = "nombre de parts";
             float nbPart;
             if (simu != null) {
                 Integer enfantsEff = simu.getNombreEnfants() != null ? simu.getNombreEnfants() : person.getNombrEnfant();
@@ -1537,6 +1540,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
             }
 
             // 🔹 Primes et retenues
+                etape = "primes et retenues";
             List<PrimePersonnel> primesPersContrat = primesParContrat.getOrDefault(contrat.getId(), Collections.emptyList());
             List<PrimePersonnel> primesPersPersonnel = primesParPersonnel.getOrDefault(person.getId(), Collections.emptyList());
             Map<Long, PrimePersonnel> primesFusionnees = new LinkedHashMap<Long, PrimePersonnel>();
@@ -1593,6 +1597,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
             }
 
             // 🔹 Echelonnements
+                etape = "échelonnements";
             List<Echelonnement> echelsPers = echelParPersonnel.getOrDefault(person.getId(), Collections.emptyList());
             BigDecimal somAvance = BigDecimal.ZERO;
             BigDecimal somPretAlios = BigDecimal.ZERO;
@@ -1612,6 +1617,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
                     if (!simulation) e.setPaye(true);
                 }
             }
+                etape = "marquage des échelonnements";
             if (!simulation && !echelsPers.isEmpty()) {
                 echelonnementRepository.saveAll(echelsPers);
             }
@@ -1621,7 +1627,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 //			BigDecimal somPretAlios = echelsPers.stream()
 //					.filter(e -> e.getPretPersonnel().getPret().getId() == 1L || e.getPretPersonnel().getPret().getId() == 3L)
 //					.mapToBigDecimal(Echelonnement::getMontant).sum();
-
+                etape = "comptage des bulletins";
             int countbull=0;
             countbull=bulletinPaieRepository.findNbrebulletinTrueCount(contrat.getId());
 
@@ -1629,7 +1635,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 
             TempEffectif tpeff=tempEffectifParPersonnel.get(person.getId());
 
-
+             etape = "bulletin clôturé N-1";
             BulletinPaie	 bulletinpaiePrec=new BulletinPaie();
             bulletinpaiePrec=bulletinPaieRepository.findByBulletinAndPersonnelCloture(contrat.getPersonnel().getId(), periodePaieActif.getId()-1L);
 
@@ -1638,7 +1644,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
             if(countbull==0){
 
                 Float nbpart=nbPart;
-
+                etape = "calcul du livre de paie";
                 livrePaiecalR = new LivreDePaie(contrat.getPersonnel().getMatricule(),contrat.getPersonnel().getNom()+" "+contrat.getPersonnel().getPrenom(),nbpart , op, salaireBaseEff,sursalaireEff, contrat.getIndemniteLogement(),BigDecimal.ZERO, BigDecimal.ZERO,contrat,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
 
                 if ( tpeff==null){
@@ -1688,6 +1694,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
             }
 
             // 🔹 Bulletin
+                etape = "construction du bulletin";
             BulletinPaie detailsBull = new BulletinPaie();
             detailsBull.setJourTravail(livrePaiecalR.getJourTravail());
             detailsBull.setTemptravail(livrePaiecalR.getTemptravail());
@@ -1710,7 +1717,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
             detailsBull.setAutreImposable(livrePaiecalR.getAutreImposable());
             detailsBull.setCongeAc(false);
 
-
+                etape = "temps de présence (N-1 / N-2)";
             if(bulletinpaiePrec==null){
 
                 detailsBull.setTempsOfpresence(livrePaiecalR.getTempspresence());
@@ -1746,6 +1753,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
             detailsBull.setPretaloes(somPretAlios);
 
             // 🔹 Cumul des bulletins précédents
+                etape = "cumuls";
             List<BulletinPaie> bulletinsPers =
                     bulletinsParPersonnel.getOrDefault(person.getId(), Collections.emptyList());
 
@@ -1781,7 +1789,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 
 
 
-
+                etape = "finalisation du bulletin";
             detailsBull.setCumulIgr(cumulIgr);
             detailsBull.setCumulIts(cumulIts);
             detailsBull.setCumulCn(cumulCn);
@@ -1835,6 +1843,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
             //monechel=echelonnementRepository.save(monechel);
            // livrePaie = livrePaiecalR;
             livredepaieList.add(livrePaiecalR);
+
         } catch (Exception ex) {
             Erreur goerreur=new Erreur();
             String message = String.format("Matricule %s (%s %s, id=%d), étape [%s] : %s",

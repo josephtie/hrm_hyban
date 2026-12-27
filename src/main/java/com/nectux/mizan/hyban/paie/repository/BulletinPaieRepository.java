@@ -92,8 +92,8 @@ public interface BulletinPaieRepository extends JpaRepository<BulletinPaie, Long
 
 	@Query(find_Bulletin_Ts_Personnel)
 	public BulletinPaie findByBulletinAndPersonnelCloture(@Param("idPers") Long idPers, @Param("idperiode") Long idperiode);
-	
-	
+
+
 	
 	public final static String find_OneBulletin_Periods_Personnel = "select p from BulletinPaie p, ContratPersonnel u  " + 
             " where p.contratPersonnel.id = u.id " +
