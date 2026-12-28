@@ -2900,7 +2900,6 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
     @Override
     public BulletinPaieDTO generateLivreDePaie(Pageable pageable, Long idPeriode, List<LivreDePaie> livredepaieList) {
         BulletinPaieDTO bulletinDTO = new BulletinPaieDTO();
-        List<BulletinPaie> bullList = new ArrayList<BulletinPaie>();
 
         PeriodePaie periodePaie = null;
         if (idPeriode != null) {
@@ -2918,31 +2917,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
             return bulletinDTO;
         }
 
-        if (livredepaieList != null) {
-            for (LivreDePaie livre : livredepaieList) {
-                if (livre == null || livre.getBullpaie() == null || livre.getPeriodePaie() == null) {
-                    continue;
-                }
-                if (!Objects.equals(livre.getPeriodePaie().getId(), idPeriode)) {
-                    continue;
-                }
-                bullList.add(livre.getBullpaie());
-            }
-        }
-
-        if (bullList.isEmpty()) {
-            bulletinDTO.setRows(Collections.emptyList());
-            bulletinDTO.setTotal(0L);
-            bulletinDTO.setResult("echec");
-            bulletinDTO.setMessage("Aucune donnée générée à confirmer");
-            return bulletinDTO;
-        }
-
-        bulletinPaieRepository.deleteAll(bulletinPaieRepository.findByPeriodePaie(periodePaie));
-        entityManager.flush();
-        entityManager.clear();
-
-        bulletinPaieRepository.saveAll(bullList);
+        List<BulletinPaie> bullList = bulletinPaieRepository.findByPeriodePaie(periodePaie);
 
         int start = (int) pageable.getOffset();
         int end = Math.min(start + pageable.getPageSize(), bullList.size());
